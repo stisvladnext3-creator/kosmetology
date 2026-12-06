@@ -277,13 +277,13 @@ export function bookingResult(content, message, ok) {
   }, { notFound: true });
 }
 
-export function adminPage() {
-  const body = `<div class="admin-app" id="admin">
+export function adminPage(adminPath) {
+  const body = `<div class="admin-app" id="admin" data-api-path="${e(adminPath)}/api">
     <main class="login-shell">
       <div class="login-card">
         <a href="/" class="admin-wordmark">${mark}<span>Студия</span></a>
         <h1>Вход в админку</h1>
-        <form id="login-form" method="post" action="/admin/api/login" hidden>
+        <form id="login-form" method="post" action="${e(adminPath)}/api/login" hidden>
           <label>Логин<input name="username" autocomplete="username" required></label>
           <label>Пароль<input name="password" type="password" autocomplete="current-password" required maxlength="128"></label>
           <button class="admin-primary" type="submit">Войти</button>
@@ -294,5 +294,5 @@ export function adminPage() {
       </div>
     </main>
   </div>`;
-  return document('Админка студии', '', body, '<meta name="robots" content="noindex, nofollow">', '/admin.js', '/admin.css');
+  return document('Админка студии', '', body, '<meta name="robots" content="noindex, nofollow">', `${adminPath}/assets/admin.js`, `${adminPath}/assets/admin.css`);
 }

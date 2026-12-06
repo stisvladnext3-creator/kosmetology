@@ -1,9 +1,10 @@
 import {
   blockTypes, identityFields, contactFields, footerFields, onlineBookingFields, feedbackFields,
   pageFields, serviceFields, navFields,
-} from './editor-schema.js';
+} from '/editor-schema.js';
 
 const root = document.querySelector('#admin');
+const apiPath = root.dataset.apiPath;
 const loginShell = root.innerHTML;
 const mark = '<span class="admin-mark" aria-hidden="true">✧</span>';
 const tabs = {
@@ -33,7 +34,7 @@ async function api(path, { method = 'GET', data, file } = {}) {
   if (csrf) headers['X-Studio-CSRF'] = csrf;
   if (file) headers['Content-Type'] = file.type;
   if (data) headers['Content-Type'] = 'application/json';
-  const res = await fetch(`/admin/api/${path}`, { method, headers, body: file || (data ? JSON.stringify(data) : undefined) });
+  const res = await fetch(`${apiPath}/${path}`, { method, headers, body: file || (data ? JSON.stringify(data) : undefined) });
   const result = res.status === 204 ? {} : await res.json();
   if (!res.ok) {
     const error = new Error(result.error || 'Произошла ошибка. Повторите попытку.');

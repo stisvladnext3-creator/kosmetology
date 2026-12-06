@@ -12,6 +12,7 @@ import { adminPage, bookingResult, renderPage } from './views.js';
 const app = express();
 const env = process.env;
 const publicDir = fileURLToPath(new URL('../public/', import.meta.url));
+const adminAssetsDir = fileURLToPath(new URL('./admin/', import.meta.url));
 const dataDir = resolve(env.DATA_DIR || 'data');
 const uploadsDir = resolve(dataDir, 'uploads');
 await mkdir(uploadsDir, { recursive: true, mode: 0o700 });
@@ -26,6 +27,9 @@ db.exec(`
   CREATE TABLE IF NOT EXISTS admin (
     id INTEGER PRIMARY KEY CHECK (id = 1), username TEXT NOT NULL, password TEXT NOT NULL
   );
+  CREATE TABLE IF NOT EXISTS admin_route (
+    id INTEGER PRIMARY KEY CHECK (id = 1), path TEXT NOT NULL
+  );
   CREATE TABLE IF NOT EXISTS sessions (
     id TEXT PRIMARY KEY, csrf TEXT NOT NULL, expires INTEGER NOT NULL
   );
@@ -38,6 +42,13 @@ db.exec(`
   );
 `);
 const sql = (statement) => db.prepare(statement);
+sql('INSERT OR IGNORE INTO admin_route (id, path) VALUES (1, ?)').run(`/studio-${randomBytes(24).toString('hex')}`);
+const { path: adminPath } = sql('SELECT path FROM admin_route WHERE id = 1').get();
+if (process.argv.includes('--show-admin-path')) {
+  console.log(adminPath);
+  db.close();
+  process.exit(0);
+}
 sql('INSERT OR IGNORE INTO content (id, revision, data) VALUES (1, 1, ?)').run(JSON.stringify(cleanContent(initialContent)));
 
 const derive = promisify(scrypt);
@@ -66,7 +77,7 @@ const dummyHash = await passwordHash(randomToken());
 const cookieName = 'studio_session';
 const sessionAge = 1000 * 60 * 60 * 12;
 const cookieOptions = (req) => ({
-  httpOnly: true, sameSite: 'strict', path: '/admin',
+  httpOnly: true, sameSite: 'strict', path: adminPath,
   secure: env.SECURE_COOKIES === 'true' || req.secure || req.get('x-forwarded-proto') === 'https',
 });
 
@@ -131,8 +142,12 @@ app.use((req, res, next) => {
   });
   next();
 });
-app.use('/admin', (req, res, next) => {
-  res.set({ 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow' });
+app.use(adminPath, (req, res, next) => {
+  res.set({
+    'Cache-Control': 'no-store',
+    'X-Robots-Tag': 'noindex, nofollow',
+    'Referrer-Policy': 'no-referrer',
+  });
   next();
 });
 app.use(express.static(publicDir, { maxAge: '1h', index: false }));
@@ -140,8 +155,10 @@ app.use('/uploads', express.static(uploadsDir, { maxAge: '1y', immutable: true, 
 app.use(express.json({ limit: '2mb' }));
 app.use(express.urlencoded({ extended: false, limit: '16kb' }));
 
-app.get('/admin', (req, res) => res.type('html').send(adminPage()));
-app.post('/admin/api/login', async (req, res) => {
+const adminRouter = express.Router();
+adminRouter.use('/assets', express.static(adminAssetsDir, { index: false, cacheControl: false }));
+adminRouter.get('/', (req, res) => res.type('html').send(adminPage(adminPath)));
+adminRouter.post('/api/login', async (req, res) => {
   if (req.get('x-studio-request') !== 'admin') return res.status(403).json({ error: 'Обновите страницу и повторите запрос.' });
   const key = `login:${req.ip}`;
   if (!limit(key, 8, 15 * 60 * 1000)) return res.status(429).json({ error: 'Слишком много попыток. Попробуйте через 15 минут.' });
@@ -162,9 +179,9 @@ app.post('/admin/api/login', async (req, res) => {
   res.json({ csrf });
 });
 
-app.use('/admin/api', authenticated);
-app.get('/admin/api/content', (req, res) => res.json({ ...loadContent(), csrf: req.adminSession.csrf }));
-app.put('/admin/api/content', (req, res) => {
+adminRouter.use('/api', authenticated);
+adminRouter.get('/api/content', (req, res) => res.json({ ...loadContent(), csrf: req.adminSession.csrf }));
+adminRouter.put('/api/content', (req, res) => {
   const content = cleanContent(req.body?.content);
   const revision = req.body?.revision;
   if (!Number.isSafeInteger(revision)) throw new InputError('Обновите страницу и повторите запрос.');
@@ -173,12 +190,12 @@ app.put('/admin/api/content', (req, res) => {
   res.json({ content, revision: revision + 1 });
 });
 
-app.post('/admin/api/logout', (req, res) => {
+adminRouter.post('/api/logout', (req, res) => {
   sql('DELETE FROM sessions WHERE id = ?').run(req.adminSession.id);
   res.clearCookie(cookieName, cookieOptions(req)).sendStatus(204);
 });
 
-app.post('/admin/api/password', async (req, res) => {
+adminRouter.post('/api/password', async (req, res) => {
   const { current, password } = req.body ?? {};
   if (typeof current !== 'string' || current.length > 128 || typeof password !== 'string' || password.length < 12 || password.length > 128 || current === password) {
     throw new InputError('Введите новый пароль длиной от 12 до 128 символов. Он должен отличаться от текущего.');
@@ -204,7 +221,7 @@ app.post('/admin/api/password', async (req, res) => {
   res.json({ csrf: session.csrf });
 });
 
-app.post('/admin/api/media', express.raw({ type: Object.keys(imageTypes), limit: '40mb' }), async (req, res) => {
+adminRouter.post('/api/media', express.raw({ type: Object.keys(imageTypes), limit: '40mb' }), async (req, res) => {
   const type = imageTypes[req.get('content-type')?.split(';')[0].toLowerCase()];
   if (!type || !Buffer.isBuffer(req.body) || !type.matches(req.body)) {
     throw new InputError('Поддерживаются JPG, PNG, WebP, MP4 и WebM.');
@@ -217,7 +234,7 @@ app.post('/admin/api/media', express.raw({ type: Object.keys(imageTypes), limit:
   res.status(201).json({ url: `/uploads/${file}` });
 });
 
-app.get('/admin/api/bookings', (req, res) => {
+adminRouter.get('/api/bookings', (req, res) => {
   const cursor = Number(req.query.before);
   const before = Number.isSafeInteger(cursor) && cursor > 0 ? cursor : Number.MAX_SAFE_INTEGER;
   const rows = sql('SELECT rowid AS cursor, * FROM bookings WHERE rowid < ? ORDER BY rowid DESC LIMIT 101').all(before);
@@ -225,12 +242,15 @@ app.get('/admin/api/bookings', (req, res) => {
   res.json({ bookings, next: rows.length > 100 ? bookings.at(-1).cursor : null });
 });
 
-app.patch('/admin/api/bookings/:id', (req, res) => {
+adminRouter.patch('/api/bookings/:id', (req, res) => {
   if (typeof req.body?.done !== 'boolean') throw new InputError('Укажите статус заявки.');
   const changed = sql('UPDATE bookings SET done = ? WHERE id = ?').run(Number(req.body.done), req.params.id);
   if (!changed.changes) return res.status(404).json({ error: 'Заявка не найдена.' });
   res.sendStatus(204);
 });
+
+adminRouter.use('/api', (req, res) => res.status(404).json({ error: 'Адрес не найден.' }));
+app.use(adminPath, adminRouter);
 
 app.get('/booking', (req, res) => {
   const { content } = loadContent();
@@ -281,7 +301,6 @@ app.get(['/', '/:slug'], (req, res, next) => {
 });
 
 app.use((req, res) => {
-  if (req.path.startsWith('/admin/api/')) return res.status(404).json({ error: 'Адрес не найден.' });
   const { content } = loadContent();
   return res.status(404).type('html').send(renderPage(content, {
     title: 'Страница не найдена',
