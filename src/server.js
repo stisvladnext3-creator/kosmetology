@@ -5,7 +5,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
 import { promisify } from 'node:util';
-import { cleanContent, InputError } from './content.js';
+import { bookingHref, cleanContent, InputError } from './content.js';
 import { initialContent } from './initial-content.js';
 import { adminPage, bookingResult, renderPage } from './views.js';
 
@@ -230,6 +230,17 @@ app.patch('/admin/api/bookings/:id', (req, res) => {
   const changed = sql('UPDATE bookings SET done = ? WHERE id = ?').run(Number(req.body.done), req.params.id);
   if (!changed.changes) return res.status(404).json({ error: 'Заявка не найдена.' });
   res.sendStatus(204);
+});
+
+app.get('/booking', (req, res) => {
+  const { content } = loadContent();
+  const link = bookingHref(content);
+  if (link !== '/booking') return res.redirect(link);
+  const title = 'Онлайн-запись пока недоступна';
+  return res.type('html').send(renderPage(content, {
+    title,
+    blocks: [{ id: 'booking-info', type: 'contact', title, visible: true, button: 'На главную', href: '/' }],
+  }, { notFound: true }));
 });
 
 app.post('/booking', (req, res) => {

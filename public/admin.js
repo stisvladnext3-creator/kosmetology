@@ -1,5 +1,6 @@
 import {
-  blockTypes, siteFields, footerFields, bookingFields, pageFields, serviceFields, navFields,
+  blockTypes, identityFields, contactFields, footerFields, onlineBookingFields, feedbackFields,
+  pageFields, serviceFields, navFields,
 } from './editor-schema.js';
 
 const root = document.querySelector('#admin');
@@ -7,7 +8,7 @@ const loginShell = root.innerHTML;
 const mark = '<span class="admin-mark" aria-hidden="true">✧</span>';
 const tabs = {
   pages: 'Страницы', services: 'Услуги', nav: 'Навигация',
-  footer: 'Футер', brand: 'Логотип и контакты', booking: 'Форма записи',
+  footer: 'Футер', brand: 'Логотип и контакты', booking: 'Онлайн-запись',
   bookings: 'Заявки', password: 'Пароль',
 };
 const escape = (value = '') => String(value).replace(/[&<>"']/g, (character) => ({
@@ -112,26 +113,27 @@ function switchField(title, path, value) {
 }
 
 function field(schema, path, value) {
-  const { key, title, type } = schema;
+  const { key, title, type, hint } = schema;
   const fieldPath = `${path}.${key}`;
   const id = `field-${fieldPath}`;
   const isMedia = type === 'image' || type === 'video';
   const isHome = path === 'pages.0' && key === 'slug';
   const attributes = `id="${id}" data-field="${fieldPath}"`;
   const accept = type === 'image' ? 'image/jpeg,image/png,image/webp' : 'video/mp4,video/webm';
-  const placeholder = type === 'link' ? 'Например, /services или #booking' : '';
+  const placeholder = schema.placeholder ?? (type === 'link' ? 'Например, /services или #booking' : '');
   return `<div class="edit-field${type === 'textarea' || isMedia ? ' edit-field--wide' : ''}">
       <label for="${id}">${escape(title)}</label>
       ${type === 'textarea'
         ? `<textarea ${attributes} rows="3" maxlength="4000">${escape(value)}</textarea>`
-        : `<input ${attributes} type="text" value="${escape(isHome ? '/' : value)}" ${isHome ? 'disabled' : ''} placeholder="${placeholder}" maxlength="${type === 'text' ? '250' : '1500'}">`}
+        : `<input ${attributes} type="text" value="${escape(isHome ? '/' : value)}" ${isHome ? 'disabled' : ''} placeholder="${escape(placeholder)}"${type === 'external' ? ' inputmode="url"' : ''} maxlength="${type === 'text' ? '250' : '1500'}">`}
       ${isMedia ? `<label class="upload-field"><span>Загрузить файл</span><input type="file" aria-label="${escape(title)}. Загрузить файл" data-upload="${fieldPath}" accept="${accept}"></label>
         <small>Укажите ссылку или загрузите ${type === 'image' ? 'JPG, PNG или WebP до 8 МБ' : 'MP4 или WebM до 40 МБ'}. После загрузки сохраните изменения.</small>` : ''}
+      ${hint ? `<small>${escape(hint)}</small>` : ''}
     </div>`;
 }
 
 function fields(schema, path, data) {
-  return `<div class="edit-grid">${schema.map((item) => field(item, path, data[item.key] || '')).join('')}</div>`;
+  return `<div class="edit-grid">${schema.map((item) => field(item, path, data[item.key] ?? item.defaultValue ?? '')).join('')}</div>`;
 }
 
 function moveButtons(path, i, length) {
@@ -248,8 +250,10 @@ function main() {
   if (view === 'nav') return linksEditor('site.nav', 'Основное меню', 'Порядок здесь совпадает с порядком ссылок на сайте.');
   if (view === 'footer') return settings('Футер сайта', footerFields, 'site.footer', switchField('Показывать футер', 'site.footer.visible', content.site.footer.visible))
     + linksEditor('site.footer.links', 'Ссылки в футере', 'Общие контакты и логотип берутся из настроек студии.');
-  if (view === 'brand') return settings('Данные студии и шапка сайта', siteFields, 'site');
-  if (view === 'booking') return settings('Настройки формы записи', bookingFields, 'site.booking');
+  if (view === 'brand') return settings('Данные студии и шапка сайта', identityFields, 'site')
+    + settings('Контакты для шапки, футера и страницы «Контакты»', contactFields, 'site');
+  if (view === 'booking') return settings('Онлайн-запись через YCLIENTS', onlineBookingFields, 'site.booking')
+    + settings('Форма обратной связи', feedbackFields, 'site.booking');
   if (view === 'bookings') return bookingList();
   return passwordPanel();
 }

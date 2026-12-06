@@ -12,6 +12,7 @@
   --body: 'Manrope', Arial, sans-serif;
   --gutter: clamp(1.25rem, 5.25vw, 5.5rem);
   --header-h: 5.25rem;
+  --floating-width: 9.5rem;
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -39,7 +40,7 @@ section[id] { scroll-margin-top: 1rem; }
 
 .site-header { position: relative; z-index: 5; background: var(--paper); border-bottom: 1px solid #e6e2de; }
 .site-header:has(+ .main-with-hero) { position: absolute; inset: 0 0 auto; }
-.header-inner { min-height: var(--header-h); display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 1.7rem; }
+.header-inner { min-height: var(--header-h); display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(max-content, 1fr); align-items: center; gap: 1.7rem; }
 .brand { display: inline-grid; width: fit-content; max-width: 100%; grid-template-columns: auto auto; align-items: center; gap: .12rem .7rem; }
 .brand-name { font: 500 2.15rem/.86 var(--display); letter-spacing: .08em; text-transform: uppercase; }
 .brand-mark { display: grid; grid-template-columns: repeat(2, 1fr); width: 1.6rem; height: 1.6rem; gap: 2px; transform: rotate(-9deg); color: var(--burgundy); }
@@ -54,8 +55,27 @@ section[id] { scroll-margin-top: 1rem; }
 .header-nav > a:not(.button) { position: relative; color: #44403e; font-size: .85rem; font-weight: 600; white-space: nowrap; padding-block: .35rem; }
 .header-nav > a:not(.button)::after { position: absolute; content: ''; height: 1px; background: var(--burgundy); inset: auto 0 0; transform: scaleX(0); transition: transform .2s ease; }
 .header-nav > a:not(.button):is(:hover, [aria-current])::after { transform: scaleX(1); }
-.header-cta { justify-self: end; }
-.menu-toggle, .header-nav .menu-cta { display: none; }
+.header-tools { display: flex; align-items: center; justify-self: end; gap: .85rem; }
+.header-tools .header-cta { min-height: 2.8rem; padding-inline: .8rem; gap: .65rem; white-space: nowrap; }
+.contact-links, .messenger-links { display: flex; align-items: center; gap: .4rem; }
+.contact-links { flex-wrap: wrap; gap: .55rem; }
+.header-tools .contact-links { flex-wrap: nowrap; }
+.studio-phone { color: var(--burgundy); font-size: .85rem; font-weight: 700; white-space: nowrap; }
+a.studio-phone:hover { text-decoration: underline; }
+.messenger-link {
+  display: inline-grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  color: var(--burgundy);
+  border: 1px solid var(--burgundy-line);
+  border-radius: 50%;
+}
+a.messenger-link:hover { background: #f0e5e8; }
+.messenger-icon { width: .97rem; height: .97rem; background: currentColor; mask: var(--icon) center / contain no-repeat; }
+.messenger-icon--telegram { --icon: url('/media/telegram.png'); }
+.messenger-icon--whatsapp { --icon: url('/media/whatsapp.png'); }
+.menu-toggle, .header-nav .menu-cta, .header-nav .menu-contacts { display: none; }
 
 .button {
   display: inline-flex;
@@ -79,7 +99,22 @@ section[id] { scroll-margin-top: 1rem; }
 .button--outline:hover { background: #f0e5e8; border-color: var(--burgundy); }
 .button--primary { background: var(--burgundy); color: white; }
 .button--primary:hover { background: #552035; }
-.header-inner > .button { min-height: 2.8rem; padding-inline: 1rem; gap: .85rem; }
+.floating-booking {
+  position: fixed;
+  z-index: 4;
+  inset-inline-end: max(var(--gutter), (100vw - 1320px) / 2);
+  bottom: calc(clamp(.95rem, 3.4vh, 2.15rem) + env(safe-area-inset-bottom, 0px));
+  width: var(--floating-width);
+  gap: .65rem;
+  border-color: #ad7589;
+  background: var(--burgundy);
+  color: #fff;
+  box-shadow: 0 5px 22px #24141950;
+  overflow-wrap: anywhere;
+}
+.floating-booking:hover { background: #531b32; }
+body:has(.floating-booking) .hero-controls { padding-inline-end: calc(var(--floating-width) + .75rem); }
+body:has(.floating-booking) .footer-bottom { padding-bottom: 5.25rem; }
 .button--hero { background: #fcf9f6; color: #35282b; border-color: #fcf9f6; }
 .button--hero:hover { background: #f1e3e7; border-color: #f1e3e7; }
 .button--hero-outline { border-color: #dabac4; color: #fff; background: #2b192534; }
@@ -226,15 +261,14 @@ body:has(.booking-dialog[open]) { overflow: hidden; }
 .privacy-link { color: var(--burgundy); font-size: .8rem; text-decoration: underline; }
 .booking-message:empty { display: none; }
 
-@media (max-width: 900px) {
-  .header-inner { gap: 1rem; }
-  .header-nav { gap: 1rem; }
-  .header-inner > .button { gap: .6rem; }
+@media (max-width: 1240px) {
+  .header-inner { grid-template-columns: auto minmax(0, 1fr) auto; gap: 1rem; }
+  .header-nav { gap: clamp(.85rem, 1.8vw, 1.5rem); }
 }
-@media (max-width: 735px) {
+@media (max-width: 970px) {
   :root { --header-h: 4.2rem; }
   .header-inner { grid-template-columns: minmax(0, 1fr) auto; }
-  .header-inner > .header-cta { display: none; }
+  .header-tools { display: none; }
   .menu-toggle {
     display: grid;
     place-content: center;
@@ -254,7 +288,10 @@ body:has(.booking-dialog[open]) { overflow: hidden; }
   .header-nav.is-open { display: grid; justify-content: stretch; }
   .header-nav > a:not(.button) { width: fit-content; }
   .header-nav .menu-cta { display: inline-flex; margin-top: .35rem; }
+  .header-nav .menu-contacts { display: flex; }
   .brand-name { font-size: 1.9rem; }
+}
+@media (max-width: 735px) {
   .hero-content { max-width: 30rem; }
   .hero-media { object-position: 84% center; }
   .hero-shade { background: linear-gradient(90deg, #251d1cbd, #281c1b29), linear-gradient(0deg, #251b1ce3 0%, #1f18185e 53%, #1f181800 84%); }
@@ -270,12 +307,18 @@ body:has(.booking-dialog[open]) { overflow: hidden; }
   .footer-main > :first-child { grid-column: 1 / -1; }
 }
 @media (max-width: 460px) {
+  :root { --floating-width: 8rem; }
   .section-heading { display: grid; gap: .65rem; }
   .hero-actions { gap: .55rem; }
   .hero-actions .button { min-width: 0; min-height: 3rem; padding-inline: .75rem; gap: .55rem; font-size: .72rem; }
   .hero-controls { padding-top: .8rem; }
+  .floating-booking { min-height: 2.8rem; padding-inline: .7rem; font-size: .77rem; }
+  .scroll-link { gap: .42rem; }
   .service-grid { grid-template-columns: minmax(0, 1fr); }
   .footer-main { gap: 1.5rem .9rem; }
+}
+@media (max-width: 350px) {
+  body:has(.floating-booking) .scroll-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; }

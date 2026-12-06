@@ -1,6 +1,6 @@
 const menu = document.querySelector('.menu-toggle');
 const nav = document.querySelector('#site-navigation');
-const dialog = document.querySelector('#booking');
+const dialog = document.querySelector('#feedback');
 
 function setMenu(open) {
   if (!menu || !nav) return;
@@ -63,17 +63,18 @@ if (dialog) {
   const message = dialog.querySelector('.booking-message');
   const submit = form.querySelector('[type="submit"]');
   document.addEventListener('click', (event) => {
-    if (!event.target.closest('a[href="#booking"]')) return;
+    if (!event.target.closest('a[href="#feedback"]')) return;
     event.preventDefault();
     if (!dialog.open) dialog.showModal();
   });
-  if (location.hash === '#booking') dialog.showModal();
+  if (location.hash === '#feedback') dialog.showModal();
+  if (location.hash === '#booking') location.replace('/booking');
   dialog.querySelector('[data-close-booking]').addEventListener('click', () => dialog.close());
   dialog.addEventListener('click', (event) => {
     if (event.target === dialog) dialog.close();
   });
   dialog.addEventListener('close', () => {
-    if (location.hash === '#booking') history.replaceState(null, '', location.pathname + location.search);
+    if (location.hash === '#feedback') history.replaceState(null, '', location.pathname + location.search);
     if (form.hidden) {
       form.hidden = false;
       message.textContent = '';

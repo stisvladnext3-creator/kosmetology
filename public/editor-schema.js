@@ -23,17 +23,24 @@ export const blockTypes = {
   contact: { title: 'Контакты и запись', fields: [...copy, ...action] },
 };
 
-export const siteFields = [
+export const identityFields = [
   label('brand', 'Название студии'),
   label('tagline', 'Подпись к логотипу'),
   label('logo', 'Изображение логотипа', 'image'),
   label('headerButton', 'Текст кнопки в шапке'),
   label('headerHref', 'Ссылка кнопки в шапке', 'link'),
-  label('phone', 'Телефон'),
+];
+
+export const contactFields = [
+  { ...label('phone', 'Телефон'), placeholder: '+7 (___) ___-__-__' },
+  { ...label('telegram', 'Ссылка на Telegram', 'external'), placeholder: 'https://t.me/имя' },
+  { ...label('whatsapp', 'Ссылка на WhatsApp', 'external'), placeholder: 'https://wa.me/номер' },
   label('email', 'Электронная почта'),
   label('address', 'Адрес'),
   label('hours', 'Режим работы'),
 ];
+
+export const siteFields = [...identityFields, ...contactFields];
 
 export const footerFields = [
   label('summary', 'Текст о студии', 'textarea'),
@@ -43,7 +50,14 @@ export const footerFields = [
   label('note', 'Нижняя подпись', 'textarea'),
 ];
 
-export const bookingFields = [
+export const defaultFloatingButton = 'Записаться';
+
+export const onlineBookingFields = [
+  { ...label('url', 'Ссылка на онлайн-запись в YCLIENTS', 'external'), placeholder: 'https://…yclients.com/' },
+  { ...label('floatingButton', 'Текст плавающей кнопки на главной'), defaultValue: defaultFloatingButton, hint: 'Оставьте поле пустым, чтобы скрыть кнопку.' },
+];
+
+export const feedbackFields = [
   label('title', 'Заголовок формы'),
   label('text', 'Текст формы', 'textarea'),
   label('button', 'Текст кнопки отправки'),
@@ -51,6 +65,8 @@ export const bookingFields = [
   label('privacyLink', 'Ссылка на политику конфиденциальности', 'link'),
   label('success', 'Сообщение после отправки', 'textarea'),
 ];
+
+export const bookingFields = [...onlineBookingFields, ...feedbackFields];
 
 export const pageFields = [
   label('title', 'Название страницы'),

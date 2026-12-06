@@ -1,3 +1,4 @@
+import { defaultFloatingButton } from '../public/editor-schema.js';
 import { href, resolveHref } from './content.js';
 
 const e = (value = '') => String(value).replace(/[&<>"']/g, (char) => ({
@@ -44,18 +45,45 @@ function header(content, pathname) {
       ${brand(site)}
       <nav class="header-nav" id="site-navigation" aria-label="Основное меню">
         ${navLinks(content, site.nav, pathname)}
+        ${contactLinks(site, 'menu-contacts')}
         ${action(content, site.headerButton, site.headerHref, 'button button--outline menu-cta')}
       </nav>
-      ${button}
+      <div class="header-tools">
+        ${contactLinks(site)}
+        ${button}
+      </div>
       <button class="menu-toggle" type="button" aria-controls="site-navigation" aria-expanded="false" aria-label="Открыть меню"><span></span><span></span></button>
     </div>
   </header>`;
 }
 
-function contactDetails(site) {
+function messengerLink(name, icon, address) {
+  const link = href(address, 'external');
+  const glyph = `<span class="messenger-icon messenger-icon--${icon}" aria-hidden="true"></span>`;
+  if (link) {
+    return `<a class="messenger-link" href="${e(link)}" aria-label="Написать в ${name}">${glyph}</a>`;
+  }
+  const description = `${name} — ссылка пока не добавлена`;
+  return `<span class="messenger-link" role="img" aria-label="${description}" title="${description}">${glyph}</span>`;
+}
+
+function contactLinks(site, className = '') {
   const phone = site.phone.replace(/[^+\d]/g, '');
+  const label = phone
+    ? `<a class="studio-phone" href="tel:${e(phone)}">${e(site.phone)}</a>`
+    : '<span class="studio-phone"><span aria-hidden="true">+7 (___) ___-__-__</span><span class="sr-only">Телефон студии пока не указан</span></span>';
+  return `<div class="contact-links ${className}">
+    ${label}
+    <span class="messenger-links">
+      ${messengerLink('Telegram', 'telegram', site.telegram)}
+      ${messengerLink('WhatsApp', 'whatsapp', site.whatsapp)}
+    </span>
+  </div>`;
+}
+
+function contactDetails(site) {
   return [
-    phone && `<a href="tel:${e(phone)}">${e(site.phone)}</a>`,
+    contactLinks(site),
     site.email && `<a href="mailto:${e(site.email)}">${e(site.email)}</a>`,
     site.address && `<p>${e(site.address)}</p>`,
     site.hours && `<p>${e(site.hours)}</p>`,
@@ -89,7 +117,7 @@ function footer(content) {
 
 function bookingDialog(content, service) {
   const data = content.site.booking;
-  return `<dialog id="booking" class="booking-dialog" aria-labelledby="booking-title">
+  return `<dialog id="feedback" class="booking-dialog" aria-labelledby="booking-title">
     <div class="dialog-inner">
       <button class="close-button" data-close-booking type="button" aria-label="Закрыть"><span aria-hidden="true">×</span></button>
       <h2 id="booking-title">${e(data.title || 'Записаться на приём')}</h2>
@@ -130,7 +158,7 @@ function hero(content, block, tag, nextId) {
         </div>
       </div>
       <div class="hero-controls">
-        ${block.scroll && nextId ? `<a class="scroll-link" href="#${e(nextId)}"><span class="round-icon">${arrow('down')}</span>${e(block.scroll)}</a>` : ''}
+        ${block.scroll && nextId ? `<a class="scroll-link" href="#${e(nextId)}"><span class="round-icon">${arrow('down')}</span><span class="scroll-label">${e(block.scroll)}</span></a>` : ''}
         ${video ? '<button class="video-toggle round-icon" type="button" aria-label="Воспроизвести видео" data-video-toggle data-playing="false"><span aria-hidden="true"></span></button>' : ''}
       </div>
     </div>
@@ -189,7 +217,7 @@ function renderBlock(content, block, tag, nextId, service) {
         <div class="contact-panel">
           <div>${kicker}${title}<div class="section-copy">${copy}</div></div>
           <div class="contact-actions">
-            ${tag === 'h1' ? contactDetails(content.site) : ''}
+            ${tag === 'h1' || block.id === 'contacts-info' ? contactDetails(content.site) : ''}
             ${action(content, block.button, block.href, 'button button--outline')}
           </div>
         </div>
@@ -225,6 +253,8 @@ export function renderPage(content, page, { pathname = '', service, notFound = f
   const visible = page.blocks.filter((block) => block.visible);
   const firstTitled = visible.findIndex((block) => block.title || (block.type === 'hero' && block.accent));
   const title = page.slug === '' ? `${content.site.brand} — студия косметологии` : `${page.title} — ${content.site.brand}`;
+  const floatingButton = page.slug === ''
+    ? action(content, content.site.booking.floatingButton ?? defaultFloatingButton, '#booking', 'button floating-booking') : '';
   const body = `<a class="skip-link" href="#main">Перейти к содержимому</a>
     ${header(content, pathname)}
     <main id="main"${visible[0]?.type === 'hero' ? ' class="main-with-hero"' : ''}>
@@ -232,6 +262,7 @@ export function renderPage(content, page, { pathname = '', service, notFound = f
       ${visible.map((block, index) => renderBlock(content, block, index === firstTitled ? 'h1' : 'h2', visible[index + 1]?.id, index === firstTitled ? service : null)).join('')}
     </main>
     ${footer(content)}
+    ${floatingButton}
     ${bookingDialog(content, service)}`;
   return document(title, page.description, body, notFound ? '<meta name="robots" content="noindex">' : '');
 }
@@ -241,7 +272,7 @@ export function bookingResult(content, message, ok) {
     title: ok ? 'Заявка отправлена' : 'Проверьте заявку',
     blocks: [{
       id: 'booking-result', type: 'intro', visible: true, title: ok ? 'Заявка отправлена' : 'Проверьте заявку',
-      text: message, button: ok ? 'На главную' : 'Заполнить заявку', href: ok ? '/' : '/#booking',
+      text: message, button: ok ? 'На главную' : 'Заполнить заявку', href: ok ? '/' : '/#feedback',
     }],
   }, { notFound: true });
 }

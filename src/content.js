@@ -5,10 +5,11 @@ export class InputError extends Error {}
 const invalid = (message) => { throw new InputError(message); };
 const isObject = (value) => value && typeof value === 'object' && !Array.isArray(value);
 const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-const reserved = new Set(['admin', 'api', 'fonts', 'media', 'uploads']);
+const reserved = new Set(['admin', 'api', 'booking', 'fonts', 'media', 'uploads']);
 
 export function href(value, mode = 'link') {
   if (typeof value !== 'string' || /[\s\\\u0000-\u001F\u007F]/u.test(value)) return '';
+  if (mode === 'external' && !/^https:\/\//i.test(value)) return '';
   if (value.startsWith('/') && !value.startsWith('//')) return value;
   if (mode === 'link' && value.startsWith('#')) return value;
   try {
@@ -22,12 +23,12 @@ export function href(value, mode = 'link') {
 
 function fields(input, schema) {
   if (!isObject(input)) invalid('Неверный формат данных.');
-  return Object.fromEntries(schema.map(({ key, title, type }) => {
-    const raw = input[key] ?? '';
+  return Object.fromEntries(schema.map(({ key, title, type, defaultValue = '' }) => {
+    const raw = input[key] ?? defaultValue;
     const max = type === 'textarea' ? 4000 : type === 'text' ? 250 : 1500;
     if (typeof raw !== 'string' || raw.length > max) invalid(`Проверьте поле «${title}».`);
     const value = raw.trim();
-    if (value && ['link', 'image', 'video'].includes(type) && !href(value, type)) {
+    if (value && ['link', 'image', 'video', 'external'].includes(type) && !href(value, type)) {
       invalid(`Проверьте адрес в поле «${title}».`);
     }
     return [key, value];
@@ -93,8 +94,13 @@ export function cleanContent(input) {
   };
 }
 
+export function bookingHref(content) {
+  return href(content.site.booking.url, 'external') || '/booking';
+}
+
 export function resolveHref(content, value) {
   const safe = href(value);
+  if (safe === '#booking' || safe === '/#booking') return bookingHref(content);
   if (safe.startsWith('#') && content.currentPage?.blocks.some((block) => !block.visible && `#${block.id}` === safe)) return '';
   if (safe.startsWith('/') && safe !== '/') {
     const pathname = safe.split(/[?#]/, 1)[0].replace(/\/$/, '');
