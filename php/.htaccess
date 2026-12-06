@@ -1,0 +1,14 @@
+Options -Indexes
+DirectoryIndex index.php
+
+<FilesMatch "^(?:config|install-key)\.php$|^\.">
+    Require all denied
+</FilesMatch>
+
+RewriteEngine On
+RewriteRule ^app(?:/|$) - [F,END,NC]
+RewriteRule ^uploads(?:/|$) index.php [END,NC]
+RewriteRule ^(?:index|install)\.php$ - [END]
+RewriteCond %{REQUEST_FILENAME} -f
+RewriteRule ^(?:site\.(?:css|js)|install\.css|editor-schema\.js|fonts\.css|(?:media|fonts)/[a-z0-9._-]+)$ - [END,NC]
+RewriteRule ^ index.php [END]

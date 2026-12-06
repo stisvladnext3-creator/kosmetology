@@ -4,3 +4,6 @@ node_modules/
 !.env.example
 data/
 *.sqlite*
+php/config.php
+php/install-key.php
+php/.install.lock

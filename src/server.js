@@ -43,7 +43,11 @@ db.exec(`
 `);
 const sql = (statement) => db.prepare(statement);
 sql('INSERT OR IGNORE INTO admin_route (id, path) VALUES (1, ?)').run(`/studio-${randomBytes(24).toString('hex')}`);
-const { path: adminPath } = sql('SELECT path FROM admin_route WHERE id = 1').get();
+const { path: storedAdminPath } = sql('SELECT path FROM admin_route WHERE id = 1').get();
+const adminPath = env.ADMIN_PATH || storedAdminPath;
+if (!/^\/(?:s\/|studio-)[a-z0-9][a-z0-9-]{23,63}$/.test(adminPath)) {
+  throw new Error('ADMIN_PATH must start with /s/ or /studio- followed by 24–64 lowercase letters, digits or hyphens.');
+}
 if (process.argv.includes('--show-admin-path')) {
   console.log(adminPath);
   db.close();

@@ -1,0 +1,25 @@
+:root {
+  color-scheme: light;
+  font: 15px/1.55 Manrope, Arial, sans-serif;
+  color: #282326;
+  background: #f7f5f3;
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+.setup-shell { width: min(100% - 2rem, 42rem); margin: clamp(1rem, 6vw, 4rem) auto; }
+.setup-card { display: grid; gap: .75rem; background: #fffafc; border: 1px solid #dec8d1; border-radius: .6rem; padding: clamp(1rem, 5vw, 2.5rem); }
+.setup-brand { color: #742c46; width: fit-content; text-decoration: none; font-weight: 700; }
+h1 { margin: 0; font: 400 clamp(2.6rem, 8vw, 4rem)/1 'Cormorant Garamond', Georgia, serif; }
+p { margin: 0; }
+form, fieldset { display: grid; gap: .8rem; }
+fieldset { margin: 0; min-width: 0; border: 1px solid #dec8d1; border-radius: .35rem; padding: 1rem; }
+legend { font-weight: 700; color: #742c46; }
+label { display: grid; gap: .3rem; font-size: .88rem; font-weight: 600; }
+input, select, button { font: inherit; }
+input, select { min-width: 0; width: 100%; padding: .5rem; border: 1px solid #c9b2b9; border-radius: .3rem; background: #fff; color: inherit; }
+small { color: #62545a; }
+.setup-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: .7rem; }
+details summary { color: #742c46; cursor: pointer; margin-bottom: .6rem; }
+button { width: fit-content; padding: .55rem 1rem; border: 0; border-radius: .35rem; background: #742c46; color: #fff; cursor: pointer; }
+:focus-visible { outline: 2px solid #995671; outline-offset: 3px; }
+.setup-error { padding: .65rem; border: 1px solid #a87184; border-radius: .35rem; color: #742c46; }
