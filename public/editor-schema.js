@@ -1,0 +1,71 @@
+const label = (key, title, type = 'text') => ({ key, title, type });
+const copy = [
+  label('eyebrow', 'Надзаголовок'),
+  label('title', 'Заголовок'),
+  label('text', 'Текст', 'textarea'),
+];
+const action = [label('button', 'Текст кнопки'), label('href', 'Ссылка кнопки', 'link')];
+
+export const blockTypes = {
+  hero: {
+    title: 'Полноэкранное видео',
+    fields: [
+      ...copy, label('accent', 'Вторая строка заголовка курсивом'),
+      label('video', 'Видео', 'video'), label('image', 'Обложка видео', 'image'),
+      ...action, label('secondary', 'Текст второй кнопки'), label('secondaryHref', 'Ссылка второй кнопки', 'link'),
+      label('scroll', 'Подпись прокрутки'),
+    ],
+  },
+  intro: { title: 'Вступление', fields: [...copy, ...action] },
+  catalog: { title: 'Каталог услуг', fields: [...copy, ...action] },
+  feature: { title: 'Текст и фото', fields: [...copy, label('image', 'Фото', 'image'), label('imageAlt', 'Описание фото'), ...action] },
+  text: { title: 'Текстовый блок', fields: copy },
+  contact: { title: 'Контакты и запись', fields: [...copy, ...action] },
+};
+
+export const siteFields = [
+  label('brand', 'Название студии'),
+  label('tagline', 'Подпись к логотипу'),
+  label('logo', 'Изображение логотипа', 'image'),
+  label('headerButton', 'Текст кнопки в шапке'),
+  label('headerHref', 'Ссылка кнопки в шапке', 'link'),
+  label('phone', 'Телефон'),
+  label('email', 'Электронная почта'),
+  label('address', 'Адрес'),
+  label('hours', 'Режим работы'),
+];
+
+export const footerFields = [
+  label('summary', 'Текст о студии', 'textarea'),
+  label('navTitle', 'Заголовок меню'),
+  label('contactTitle', 'Заголовок контактов'),
+  label('copyright', 'Подпись об авторских правах'),
+  label('note', 'Нижняя подпись', 'textarea'),
+];
+
+export const bookingFields = [
+  label('title', 'Заголовок формы'),
+  label('text', 'Текст формы', 'textarea'),
+  label('button', 'Текст кнопки отправки'),
+  label('consent', 'Текст согласия', 'textarea'),
+  label('privacyLink', 'Ссылка на политику конфиденциальности', 'link'),
+  label('success', 'Сообщение после отправки', 'textarea'),
+];
+
+export const pageFields = [
+  label('title', 'Название страницы'),
+  label('slug', 'Адрес страницы'),
+  label('description', 'Описание для поиска', 'textarea'),
+];
+
+export const serviceFields = [
+  label('title', 'Название услуги'),
+  label('slug', 'Адрес услуги'),
+  label('description', 'Краткое описание', 'textarea'),
+  label('image', 'Фото карточки', 'image'),
+  label('imageAlt', 'Описание фото'),
+  label('price', 'Цена или пометка о стоимости'),
+  label('duration', 'Продолжительность'),
+];
+
+export const navFields = [label('title', 'Название ссылки'), label('href', 'Адрес ссылки', 'link')];

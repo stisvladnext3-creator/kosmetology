@@ -1,0 +1,106 @@
+import { blockTypes, siteFields, footerFields, bookingFields, navFields, pageFields, serviceFields } from '../public/editor-schema.js';
+
+export class InputError extends Error {}
+
+const invalid = (message) => { throw new InputError(message); };
+const isObject = (value) => value && typeof value === 'object' && !Array.isArray(value);
+const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const reserved = new Set(['admin', 'api', 'fonts', 'media', 'uploads']);
+
+export function href(value, mode = 'link') {
+  if (typeof value !== 'string' || /[\s\\\u0000-\u001F\u007F]/u.test(value)) return '';
+  if (value.startsWith('/') && !value.startsWith('//')) return value;
+  if (mode === 'link' && value.startsWith('#')) return value;
+  try {
+    const url = new URL(value);
+    const allowed = mode === 'link' ? ['https:', 'http:', 'tel:', 'mailto:'] : ['https:'];
+    return allowed.includes(url.protocol) ? value : '';
+  } catch {
+    return '';
+  }
+}
+
+function fields(input, schema) {
+  if (!isObject(input)) invalid('Неверный формат данных.');
+  return Object.fromEntries(schema.map(({ key, title, type }) => {
+    const raw = input[key] ?? '';
+    const max = type === 'textarea' ? 4000 : type === 'text' ? 250 : 1500;
+    if (typeof raw !== 'string' || raw.length > max) invalid(`Проверьте поле «${title}».`);
+    const value = raw.trim();
+    if (value && ['link', 'image', 'video'].includes(type) && !href(value, type)) {
+      invalid(`Проверьте адрес в поле «${title}».`);
+    }
+    return [key, value];
+  }));
+}
+
+function list(value, max, parse) {
+  if (!Array.isArray(value) || value.length > max) invalid(`Допустимо до ${max} элементов в списке.`);
+  return value.map(parse);
+}
+
+function unique(items, key, message) {
+  if (new Set(items.map((item) => item[key])).size !== items.length) invalid(message);
+  return items;
+}
+
+function links(input) {
+  return list(input, 24, (item) => {
+    const value = fields(item, navFields);
+    if ((!value.title || !value.href) && item.visible !== false) invalid('Укажите название и адрес для видимой ссылки.');
+    return { ...value, visible: item.visible !== false };
+  });
+}
+
+function blocks(input) {
+  return unique(list(input, 30, (item) => {
+    if (!isObject(item) || !Object.hasOwn(blockTypes, item.type) || typeof item.id !== 'string' || !slugPattern.test(item.id) || item.id.length > 80) {
+      invalid('Неверный тип или идентификатор блока.');
+    }
+    return { ...fields(item, blockTypes[item.type].fields), id: item.id, type: item.type, visible: item.visible !== false };
+  }), 'id', 'На странице не могут повторяться идентификаторы блоков.');
+}
+
+export function cleanContent(input) {
+  if (!isObject(input) || !isObject(input.site)) invalid('Неверный формат сайта.');
+  const { site } = input;
+  const siteData = fields(site, siteFields);
+  if (!siteData.brand) invalid('Укажите название студии.');
+  const pages = unique(list(input.pages, 60, (item) => {
+    const page = fields(item, pageFields);
+    if (!page.title || (page.slug && (!slugPattern.test(page.slug) || reserved.has(page.slug))) || page.slug.length > 70) {
+      invalid('Укажите название страницы и адрес из латинских букв, цифр и дефисов.');
+    }
+    return { ...page, visible: !page.slug || item.visible !== false, blocks: blocks(item.blocks) };
+  }), 'slug', 'Адреса страниц должны быть уникальными.');
+  if (!pages.some((page) => !page.slug)) invalid('Главная страница обязательна.');
+  const services = unique(list(input.services, 100, (item) => {
+    const service = fields(item, serviceFields);
+    if (!service.title || !slugPattern.test(service.slug) || service.slug.length > 70) {
+      invalid('Укажите название услуги и адрес из латинских букв, цифр и дефисов.');
+    }
+    return { ...service, visible: item.visible !== false, blocks: blocks(item.blocks) };
+  }), 'slug', 'Адреса услуг должны быть уникальными.');
+  return {
+    site: {
+      ...siteData,
+      nav: links(site.nav),
+      footer: { ...fields(site.footer, footerFields), visible: site.footer.visible !== false, links: links(site.footer.links) },
+      booking: fields(site.booking, bookingFields),
+    },
+    pages,
+    services,
+  };
+}
+
+export function resolveHref(content, value) {
+  const safe = href(value);
+  if (safe.startsWith('#') && content.currentPage?.blocks.some((block) => !block.visible && `#${block.id}` === safe)) return '';
+  if (safe.startsWith('/') && safe !== '/') {
+    const pathname = safe.split(/[?#]/, 1)[0].replace(/\/$/, '');
+    const parts = pathname.split('/').slice(1);
+    if (parts.length === 1 && content.pages.some((page) => page.slug === parts[0] && !page.visible)) return '';
+    if (parts.length === 2 && parts[0] === 'services' && content.services.some((service) => service.slug === parts[1] && !service.visible)) return '';
+  }
+  return safe;
+}

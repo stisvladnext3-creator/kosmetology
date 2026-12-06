@@ -1,0 +1,25 @@
+{
+  "name": "lumea-studio",
+  "version": "1.0.0",
+  "description": "Luméa — сайт и админка студии косметологии",
+  "scripts": {
+    "start": "node --env-file-if-exists=.env src/server.js",
+    "dev": "node --env-file-if-exists=.env --watch src/server.js"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/stisvladnext3-creator/kosmetology.git"
+  },
+  "type": "module",
+  "bugs": {
+    "url": "https://github.com/stisvladnext3-creator/kosmetology/issues"
+  },
+  "homepage": "https://github.com/stisvladnext3-creator/kosmetology#readme",
+  "dependencies": {
+    "express": "^5.3.0"
+  },
+  "private": true,
+  "engines": {
+    "node": ">=24"
+  }
+}

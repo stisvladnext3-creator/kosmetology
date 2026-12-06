@@ -1,0 +1,267 @@
+import { href, resolveHref } from './content.js';
+
+const e = (value = '') => String(value).replace(/[&<>"']/g, (char) => ({
+  '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+})[char]);
+
+const arrow = (direction = 'diagonal') => `<span class="arrow arrow--${direction}" aria-hidden="true"></span>`;
+const mark = '<span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>';
+const paragraphs = (text) => (text || '').split(/\n\s*\n/).filter(Boolean).map((value) => `<p>${e(value)}</p>`).join('');
+const eyebrow = (text) => text ? `<p class="eyebrow">${e(text)}</p>` : '';
+const media = (url) => e(href(url, 'image'));
+const picture = (source, alt, className = '', eager = false) => media(source)
+  ? `<img class="${className}" src="${media(source)}" alt="${e(alt)}" loading="${eager ? 'eager' : 'lazy'}" decoding="async">`
+  : '';
+
+function action(content, title, url, className = 'button button--outline', icon = arrow()) {
+  const link = resolveHref(content, url);
+  if (!title || !link) return '';
+  return `<a class="${className}" href="${e(link)}">${e(title)}${icon}</a>`;
+}
+
+function brand(site) {
+  return `<a class="brand" href="/" aria-label="${e(site.brand)}, главная">
+    ${site.logo ? picture(site.logo, site.brand, 'brand-image', true) : `${mark}<span class="brand-name">${e(site.brand)}</span>`}
+    ${site.tagline ? `<span class="brand-tagline">${e(site.tagline)}</span>` : ''}
+  </a>`;
+}
+
+function navLinks(content, links, pathname = '') {
+  return links.filter((item) => item.visible).map((item) => {
+    const link = resolveHref(content, item.href);
+    if (!link) return '';
+    const path = pathname.replace(/\/$/, '') || '/';
+    const active = path === link || (link === '/services' && path.startsWith('/services/'));
+    return `<a href="${e(link)}"${active ? ' aria-current="page"' : ''}>${e(item.title)}</a>`;
+  }).join('');
+}
+
+function header(content, pathname) {
+  const { site } = content;
+  const button = action(content, site.headerButton, site.headerHref, 'button button--outline header-cta');
+  return `<header class="site-header">
+    <div class="header-inner">
+      ${brand(site)}
+      <nav class="header-nav" id="site-navigation" aria-label="Основное меню">
+        ${navLinks(content, site.nav, pathname)}
+        ${action(content, site.headerButton, site.headerHref, 'button button--outline menu-cta')}
+      </nav>
+      ${button}
+      <button class="menu-toggle" type="button" aria-controls="site-navigation" aria-expanded="false" aria-label="Открыть меню"><span></span><span></span></button>
+    </div>
+  </header>`;
+}
+
+function contactDetails(site) {
+  const phone = site.phone.replace(/[^+\d]/g, '');
+  return [
+    phone && `<a href="tel:${e(phone)}">${e(site.phone)}</a>`,
+    site.email && `<a href="mailto:${e(site.email)}">${e(site.email)}</a>`,
+    site.address && `<p>${e(site.address)}</p>`,
+    site.hours && `<p>${e(site.hours)}</p>`,
+  ].filter(Boolean).join('');
+}
+
+function footer(content) {
+  const { site } = content;
+  const data = site.footer;
+  if (!data.visible) return '';
+  return `<footer class="site-footer">
+    <div class="wrap footer-main">
+      <div>${brand(site)}${data.summary ? `<p class="footer-summary">${e(data.summary)}</p>` : ''}</div>
+      <div class="footer-column">
+        ${eyebrow(data.navTitle)}
+        <nav aria-label="Меню в подвале">${navLinks(content, data.links)}</nav>
+      </div>
+      <div class="footer-column">
+        ${eyebrow(data.contactTitle)}
+        ${contactDetails(site)}
+        ${action(content, site.headerButton, site.headerHref, 'text-link')}
+      </div>
+    </div>
+    <div class="wrap footer-bottom">
+      <small>${e(data.copyright || `© ${new Date().getFullYear()} ${site.brand}`)}</small>
+      ${data.note ? `<small>${e(data.note)}</small>` : ''}
+      ${action(content, 'Политика конфиденциальности', site.booking.privacyLink, 'footer-policy', '')}
+    </div>
+  </footer>`;
+}
+
+function bookingDialog(content, service) {
+  const data = content.site.booking;
+  return `<dialog id="booking" class="booking-dialog" aria-labelledby="booking-title">
+    <div class="dialog-inner">
+      <button class="close-button" data-close-booking type="button" aria-label="Закрыть"><span aria-hidden="true">×</span></button>
+      <h2 id="booking-title">${e(data.title || 'Записаться на приём')}</h2>
+      ${paragraphs(data.text)}
+      <form action="/booking" method="post" class="booking-form">
+        <label>Имя<input name="name" autocomplete="given-name" required maxlength="100" minlength="2" placeholder="Как к вам обращаться"></label>
+        <label>Телефон<input type="tel" name="phone" autocomplete="tel" required maxlength="32" placeholder="+7 (___) ___-__-__"></label>
+        <input type="hidden" name="service" value="${e(service?.slug)}">
+        <label class="trap" aria-hidden="true">Сайт<input name="website" tabindex="-1" autocomplete="off"></label>
+        <label class="consent"><input type="checkbox" name="consent" value="yes" required><span>${e(data.consent || 'Я согласен(на) на обработку имени и телефона для связи по заявке.')}</span></label>
+        ${action(content, 'Политика конфиденциальности', data.privacyLink, 'privacy-link', '')}
+        <button type="submit" class="button button--primary">${e(data.button || 'Отправить заявку')}${arrow()}</button>
+      </form>
+      <p class="booking-message" role="status" aria-live="polite" tabindex="-1"></p>
+    </div>
+  </dialog>`;
+}
+
+function sectionTitle(block, tag) {
+  return block.title ? `<${tag}>${e(block.title)}</${tag}>` : '';
+}
+
+function hero(content, block, tag, nextId) {
+  const video = e(href(block.video, 'video'));
+  const poster = media(block.image);
+  return `<section class="hero" id="${e(block.id)}">
+    ${poster ? `<img class="hero-media hero-poster" src="${poster}" alt="" fetchpriority="high">` : ''}
+    ${video ? `<video class="hero-media hero-video" data-src="${video}"${poster ? ` poster="${poster}"` : ''} muted loop playsinline preload="none" aria-hidden="true"></video>` : ''}
+    <div class="hero-shade"></div>
+    <div class="wrap hero-inner">
+      <div class="hero-content">
+        ${eyebrow(block.eyebrow)}
+        <${tag}>${e(block.title)}${block.accent ? `<em>${e(block.accent)}</em>` : ''}</${tag}>
+        <div class="hero-description">${paragraphs(block.text)}</div>
+        <div class="hero-actions">
+          ${action(content, block.button, block.href, 'button button--hero')}
+          ${action(content, block.secondary, block.secondaryHref, 'button button--hero-outline', arrow('right'))}
+        </div>
+      </div>
+      <div class="hero-controls">
+        ${block.scroll && nextId ? `<a class="scroll-link" href="#${e(nextId)}"><span class="round-icon">${arrow('down')}</span>${e(block.scroll)}</a>` : ''}
+        ${video ? '<button class="video-toggle round-icon" type="button" aria-label="Воспроизвести видео" data-video-toggle data-playing="false"><span aria-hidden="true"></span></button>' : ''}
+      </div>
+    </div>
+  </section>`;
+}
+
+function serviceCard(item) {
+  return `<a class="service-card" href="/services/${e(item.slug)}">
+    <div class="service-image">${picture(item.image, item.imageAlt)}</div>
+    <div class="service-copy">
+      <div><h3>${e(item.title)}</h3>${item.description ? `<p>${e(item.description)}</p>` : ''}</div>
+      <span class="card-arrow round-icon">${arrow()}</span>
+    </div>
+  </a>`;
+}
+
+function serviceMeta(service) {
+  if (!service) return '';
+  const data = [
+    service.price && `<div><dt>Стоимость</dt><dd>${e(service.price)}</dd></div>`,
+    service.duration && `<div><dt>Продолжительность</dt><dd>${e(service.duration)}</dd></div>`,
+  ].filter(Boolean).join('');
+  return data ? `<dl class="service-meta">${data}</dl>` : '';
+}
+
+function renderBlock(content, block, tag, nextId, service) {
+  const id = e(block.id);
+  if (block.type === 'hero') return hero(content, block, tag, nextId);
+  const title = sectionTitle(block, tag);
+  const kicker = eyebrow(block.eyebrow);
+  const copy = paragraphs(block.text);
+  if (block.type === 'catalog') {
+    const services = content.services.filter((item) => item.visible);
+    return `<section class="section catalog" id="${id}">
+      <div class="wrap">
+        <div class="section-heading">
+          <div>${kicker}${title}<div class="section-copy">${copy}</div></div>
+          ${action(content, block.button, block.href, 'text-link')}
+        </div>
+        ${services.length ? `<div class="service-grid">${services.map(serviceCard).join('')}</div>` : ''}
+      </div>
+    </section>`;
+  }
+  if (block.type === 'feature') {
+    const photo = picture(block.image, block.imageAlt, '', tag === 'h1');
+    return `<section id="${id}" class="section feature">
+      <div class="wrap feature-grid${photo ? '' : ' feature-grid--text'}">
+        ${photo ? `<div class="feature-image">${photo}</div>` : ''}
+        <div class="feature-copy">${kicker}${title}${copy}${serviceMeta(service)}${action(content, block.button, block.href)}</div>
+      </div>
+    </section>`;
+  }
+  if (block.type === 'contact') {
+    return `<section id="${id}" class="section contact-section">
+      <div class="wrap">
+        <div class="contact-panel">
+          <div>${kicker}${title}<div class="section-copy">${copy}</div></div>
+          <div class="contact-actions">
+            ${tag === 'h1' ? contactDetails(content.site) : ''}
+            ${action(content, block.button, block.href, 'button button--outline')}
+          </div>
+        </div>
+      </div>
+    </section>`;
+  }
+  return `<section id="${id}" class="section ${block.type === 'intro' ? 'intro-section' : 'text-section'}">
+    <div class="wrap"><div class="reading-width">${kicker}${title}${copy}${serviceMeta(service)}${action(content, block.button, block.href)}</div></div>
+  </section>`;
+}
+
+function document(title, description, body, extraHead = '', script = '/site.js', style = '/site.css') {
+  return `<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f9f8f6">
+  <title>${e(title)}</title>
+  ${description ? `<meta name="description" content="${e(description)}">` : ''}
+  <link rel="icon" type="image/png" href="/media/icon.png">
+  <link rel="stylesheet" href="/fonts.css">
+  <link rel="stylesheet" href="${style}">
+  ${extraHead}
+  <script type="module" src="${script}"></script>
+</head>
+<body>${body}</body>
+</html>`;
+}
+
+export function renderPage(content, page, { pathname = '', service, notFound = false } = {}) {
+  content = { ...content, currentPage: page };
+  const visible = page.blocks.filter((block) => block.visible);
+  const firstTitled = visible.findIndex((block) => block.title || (block.type === 'hero' && block.accent));
+  const title = page.slug === '' ? `${content.site.brand} — студия косметологии` : `${page.title} — ${content.site.brand}`;
+  const body = `<a class="skip-link" href="#main">Перейти к содержимому</a>
+    ${header(content, pathname)}
+    <main id="main"${visible[0]?.type === 'hero' ? ' class="main-with-hero"' : ''}>
+      ${firstTitled === -1 ? `<h1 class="sr-only">${e(page.title)}</h1>` : ''}
+      ${visible.map((block, index) => renderBlock(content, block, index === firstTitled ? 'h1' : 'h2', visible[index + 1]?.id, index === firstTitled ? service : null)).join('')}
+    </main>
+    ${footer(content)}
+    ${bookingDialog(content, service)}`;
+  return document(title, page.description, body, notFound ? '<meta name="robots" content="noindex">' : '');
+}
+
+export function bookingResult(content, message, ok) {
+  return renderPage(content, {
+    title: ok ? 'Заявка отправлена' : 'Проверьте заявку',
+    blocks: [{
+      id: 'booking-result', type: 'intro', visible: true, title: ok ? 'Заявка отправлена' : 'Проверьте заявку',
+      text: message, button: ok ? 'На главную' : 'Заполнить заявку', href: ok ? '/' : '/#booking',
+    }],
+  }, { notFound: true });
+}
+
+export function adminPage() {
+  const body = `<div class="admin-app" id="admin">
+    <main class="login-shell">
+      <div class="login-card">
+        <a href="/" class="admin-wordmark">${mark}<span>Студия</span></a>
+        <h1>Вход в админку</h1>
+        <form id="login-form" method="post" action="/admin/api/login" hidden>
+          <label>Логин<input name="username" autocomplete="username" required></label>
+          <label>Пароль<input name="password" type="password" autocomplete="current-password" required maxlength="128"></label>
+          <button class="admin-primary" type="submit">Войти</button>
+          <p class="form-message" role="alert"></p>
+        </form>
+        <p id="admin-loading" role="status">Открываем админку…</p>
+        <noscript>Для работы админки нужен JavaScript.</noscript>
+      </div>
+    </main>
+  </div>`;
+  return document('Админка студии', '', body, '<meta name="robots" content="noindex, nofollow">', '/admin.js', '/admin.css');
+}
