@@ -39,6 +39,9 @@ function cleanFields(mixed $input, array $schema): array
             throw new RequestError("Проверьте поле «$title».");
         }
         $value = trim($raw);
+        if (isset($field['options']) && !array_key_exists($value, $field['options'])) {
+            throw new RequestError("Проверьте поле «$title».");
+        }
         if ($value !== '' && in_array($type, ['link', 'image', 'video', 'external'], true) && safeHref($value, $type) === '') {
             throw new RequestError("Проверьте адрес в поле «$title».");
         }

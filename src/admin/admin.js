@@ -1,7 +1,7 @@
 import {
-  blockTypes, identityFields, contactFields, footerFields, onlineBookingFields, feedbackFields,
+  blockTypes, brandingDefaults, identityFields, contactFields, footerFields, onlineBookingFields, feedbackFields,
   pageFields, serviceFields, navFields,
-} from '/editor-schema.js';
+} from '/editor-schema.js?v=2';
 
 const root = document.querySelector('#admin');
 const apiPath = root.dataset.apiPath;
@@ -64,6 +64,7 @@ function updateToolbar() {
 function changed() {
   dirty = true;
   updateToolbar();
+  updateBrandPreview();
   notice();
 }
 
@@ -117,16 +118,29 @@ function field(schema, path, value) {
   const { key, title, type, hint } = schema;
   const fieldPath = `${path}.${key}`;
   const id = `field-${fieldPath}`;
+  if (type === 'choice') {
+    return `<fieldset class="edit-choice"><legend>${escape(title)}</legend>
+      <div>${Object.entries(schema.options).map(([option, caption]) =>
+        `<label><input type="radio" name="${fieldPath}" data-field="${fieldPath}" value="${escape(option)}"${option === value ? ' checked' : ''}><span>${escape(caption)}</span></label>`
+      ).join('')}</div>
+    </fieldset>`;
+  }
   const isMedia = type === 'image' || type === 'video';
   const isHome = path === 'pages.0' && key === 'slug';
   const attributes = `id="${id}" data-field="${fieldPath}"`;
   const accept = type === 'image' ? 'image/jpeg,image/png,image/webp' : 'video/mp4,video/webm';
   const placeholder = schema.placeholder ?? (type === 'link' ? 'Например, /services или #booking' : '');
-  return `<div class="edit-field${type === 'textarea' || isMedia ? ' edit-field--wide' : ''}">
+  const photoOnly = path === 'site' && ['wordmark', 'wordmarkWidth'].includes(key);
+  const select = type === 'select'
+    ? `<select ${attributes}>${Object.entries(schema.options).map(([option, caption]) =>
+      `<option value="${escape(option)}"${option === value ? ' selected' : ''}>${escape(caption)}</option>`
+    ).join('')}</select>`
+    : '';
+  return `<div class="edit-field${type === 'textarea' || isMedia ? ' edit-field--wide' : ''}"${photoOnly ? ' data-wordmark-photo' : ''}>
       <label for="${id}">${escape(title)}</label>
-      ${type === 'textarea'
+      ${select || (type === 'textarea'
         ? `<textarea ${attributes} rows="3" maxlength="4000">${escape(value)}</textarea>`
-        : `<input ${attributes} type="text" value="${escape(isHome ? '/' : value)}" ${isHome ? 'disabled' : ''} placeholder="${escape(placeholder)}"${type === 'external' ? ' inputmode="url"' : ''} maxlength="${type === 'text' ? '250' : '1500'}">`}
+        : `<input ${attributes} type="text" value="${escape(isHome ? '/' : value)}" ${isHome ? 'disabled' : ''} placeholder="${escape(placeholder)}"${type === 'external' ? ' inputmode="url"' : ''} maxlength="${type === 'text' ? '250' : '1500'}">`)}
       ${isMedia ? `<label class="upload-field"><span>Загрузить файл</span><input type="file" aria-label="${escape(title)}. Загрузить файл" data-upload="${fieldPath}" accept="${accept}"></label>
         <small>Укажите ссылку или загрузите ${type === 'image' ? 'JPG, PNG или WebP до 8 МБ' : 'MP4 или WebM до 40 МБ'}. После загрузки сохраните изменения.</small>` : ''}
       ${hint ? `<small>${escape(hint)}</small>` : ''}
@@ -215,6 +229,34 @@ function settings(title, schema, path, option = '') {
   return `<section class="admin-panel"><div class="panel-heading"><h2>${title}</h2>${option}</div>${fields(schema, path, read(path))}</section>`;
 }
 
+function brandSettings() {
+  return `<section class="admin-panel" data-brand-settings>
+    <div class="panel-heading"><div><h2>Логотип и надпись</h2><p>Показываются в шапке и футере сайта.</p></div></div>
+    <div class="brand-preview">
+      <p>Предпросмотр</p>
+      <div class="brand-preview-lockup" data-brand-preview></div>
+    </div>
+    ${fields(identityFields, 'site', content.site)}
+  </section>`;
+}
+
+function updateBrandPreview() {
+  const panel = root.querySelector('[data-brand-settings]');
+  if (!panel) return;
+  const site = content.site;
+  const photoMode = site.wordmarkMode === 'image';
+  for (const field of panel.querySelectorAll('[data-wordmark-photo]')) field.hidden = !photoMode;
+  const image = (url, kind, width) => /^(?:\/(?!\/)|https:\/\/)/i.test(url || '')
+    ? `<img class="brand-preview-${kind}" src="${escape(url)}" width="${escape(width)}" alt="">`
+    : '';
+  const logo = image(site.logo, 'logo', site.logoWidth ?? brandingDefaults.logoWidth);
+  const wordmark = photoMode ? image(site.wordmark, 'wordmark', site.wordmarkWidth ?? brandingDefaults.wordmarkWidth) : '';
+  const preview = panel.querySelector('[data-brand-preview]');
+  preview.classList.toggle('brand-preview-lockup--stacked', Boolean(logo));
+  preview.innerHTML = `${logo || mark}${wordmark || `<span class="brand-preview-name">${escape(site.brand)}</span>`}
+    ${site.tagline ? `<span class="brand-preview-tagline">${escape(site.tagline)}</span>` : ''}`;
+}
+
 const bookingDate = new Intl.DateTimeFormat('ru', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/Moscow' });
 
 function bookingList() {
@@ -251,7 +293,7 @@ function main() {
   if (view === 'nav') return linksEditor('site.nav', 'Основное меню', 'Порядок здесь совпадает с порядком ссылок на сайте.');
   if (view === 'footer') return settings('Футер сайта', footerFields, 'site.footer', switchField('Показывать футер', 'site.footer.visible', content.site.footer.visible))
     + linksEditor('site.footer.links', 'Ссылки в футере', 'Общие контакты и логотип берутся из настроек студии.');
-  if (view === 'brand') return settings('Данные студии и шапка сайта', identityFields, 'site')
+  if (view === 'brand') return brandSettings()
     + settings('Контакты для шапки, футера и страницы «Контакты»', contactFields, 'site');
   if (view === 'booking') return settings('Онлайн-запись через YCLIENTS', onlineBookingFields, 'site.booking')
     + settings('Форма обратной связи', feedbackFields, 'site.booking');
@@ -278,6 +320,7 @@ function render() {
     </main>
   </div>`;
   updateToolbar();
+  updateBrandPreview();
 }
 
 async function save() {

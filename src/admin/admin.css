@@ -85,6 +85,23 @@ input:not([type="checkbox"]):not([type="file"]), textarea, select {
 }
 input:disabled { opacity: .6; }
 textarea { resize: vertical; }
+.edit-choice { margin: 0; padding: 0; border: 0; min-width: 0; }
+.edit-choice legend { margin-bottom: .25rem; padding: 0; font-size: .8rem; font-weight: 700; }
+.edit-choice > div { display: flex; width: fit-content; border: 1px solid #dcd2cf; border-radius: 4px; background: #fff; }
+.edit-choice label { position: relative; cursor: pointer; }
+.edit-choice input[type="radio"] { position: absolute; width: 1px; height: 1px; padding: 0; clip-path: inset(50%); }
+.edit-choice label span { display: block; min-width: 4rem; padding: .5rem .7rem; text-align: center; font-size: .83rem; }
+.edit-choice input:checked + span { background: var(--soft-accent); color: var(--accent); font-weight: 700; }
+.edit-choice input:focus-visible + span { outline: 2px solid #995671; outline-offset: -2px; }
+.brand-preview { display: grid; gap: .55rem; background: #fcf8f9; border: 1px solid var(--line); border-radius: 5px; padding: .85rem 1rem; }
+.brand-preview > p { font-size: .73rem; color: var(--muted); }
+.brand-preview-lockup { display: inline-grid; grid-template-columns: auto auto; width: fit-content; max-width: 100%; gap: .22rem .7rem; align-items: center; }
+.brand-preview-lockup--stacked { display: flex; flex-direction: column; align-items: flex-start; }
+.brand-preview-name { font: 500 1.9rem/1 var(--serif); letter-spacing: .08em; text-transform: uppercase; overflow-wrap: anywhere; }
+.brand-preview-tagline { grid-column: 2; color: var(--muted); font-size: .54rem; font-weight: 700; letter-spacing: .145em; overflow-wrap: anywhere; }
+.brand-preview-lockup img { display: block; max-width: 100%; height: auto; object-fit: contain; object-position: left center; }
+.brand-preview-logo { max-height: 5.5rem; }
+.brand-preview-wordmark { max-height: 3rem; }
 .upload-field { display: inline-flex; flex-wrap: wrap; align-items: center; width: fit-content; gap: .35rem .75rem; padding-block: .12rem; }
 .upload-field span { color: var(--accent); }
 .upload-field input { max-width: 100%; font-size: .75rem; color: var(--muted); }

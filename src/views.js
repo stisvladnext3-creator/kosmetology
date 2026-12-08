@@ -1,4 +1,4 @@
-import { defaultFloatingButton } from '../public/editor-schema.js';
+import { brandingDefaults, defaultFloatingButton } from '../public/editor-schema.js';
 import { href, resolveHref } from './content.js';
 
 const e = (value = '') => String(value).replace(/[&<>"']/g, (char) => ({
@@ -10,8 +10,8 @@ const mark = '<span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><
 const paragraphs = (text) => (text || '').split(/\n\s*\n/).filter(Boolean).map((value) => `<p>${e(value)}</p>`).join('');
 const eyebrow = (text) => text ? `<p class="eyebrow">${e(text)}</p>` : '';
 const media = (url) => e(href(url, 'image'));
-const picture = (source, alt, className = '', eager = false) => media(source)
-  ? `<img class="${className}" src="${media(source)}" alt="${e(alt)}" loading="${eager ? 'eager' : 'lazy'}" decoding="async">`
+const picture = (source, alt, className = '', eager = false, width) => media(source)
+  ? `<img class="${className}" src="${media(source)}" alt="${e(alt)}"${width ? ` width="${e(width)}"` : ''} loading="${eager ? 'eager' : 'lazy'}" decoding="async">`
   : '';
 
 function action(content, title, url, className = 'button button--outline', icon = arrow()) {
@@ -21,8 +21,13 @@ function action(content, title, url, className = 'button button--outline', icon 
 }
 
 function brand(site) {
-  return `<a class="brand" href="/" aria-label="${e(site.brand)}, главная">
-    ${site.logo ? picture(site.logo, site.brand, 'brand-image', true) : `${mark}<span class="brand-name">${e(site.brand)}</span>`}
+  const logo = picture(site.logo, '', 'brand-image', true, site.logoWidth ?? brandingDefaults.logoWidth);
+  const wordmark = site.wordmarkMode === 'image'
+    ? picture(site.wordmark, site.brand, 'brand-wordmark', true, site.wordmarkWidth ?? brandingDefaults.wordmarkWidth)
+    : '';
+  return `<a class="brand${logo ? ' brand--stacked' : ''}" href="/" aria-label="${e(site.brand)}, главная">
+    ${logo || mark}
+    ${wordmark || `<span class="brand-name">${e(site.brand)}</span>`}
     ${site.tagline ? `<span class="brand-tagline">${e(site.tagline)}</span>` : ''}
   </a>`;
 }
@@ -229,7 +234,7 @@ function renderBlock(content, block, tag, nextId, service) {
   </section>`;
 }
 
-function document(title, description, body, extraHead = '', script = '/site.js', style = '/site.css') {
+function document(title, description, body, extraHead = '', script = '/site.js', style = '/site.css?v=2') {
   return `<!doctype html>
 <html lang="ru">
 <head>

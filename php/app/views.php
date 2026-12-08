@@ -21,11 +21,12 @@ function eyebrow(string $text): string
     return $text === '' ? '' : '<p class="eyebrow">' . escape($text) . '</p>';
 }
 
-function picture(string $source, string $alt, string $class = '', bool $eager = false): string
+function picture(string $source, string $alt, string $class = '', bool $eager = false, ?string $width = null): string
 {
     $url = safeHref($source, 'image');
     return $url === '' ? '' : '<img class="' . escape($class) . '" src="' . escape($url)
-        . '" alt="' . escape($alt) . '" loading="' . ($eager ? 'eager' : 'lazy') . '" decoding="async">';
+        . '" alt="' . escape($alt) . '"' . ($width ? ' width="' . escape($width) . '"' : '')
+        . ' loading="' . ($eager ? 'eager' : 'lazy') . '" decoding="async">';
 }
 
 function action(array $content, ?string $title, ?string $address, string $class = 'button button--outline', ?string $icon = null): string
@@ -37,13 +38,15 @@ function action(array $content, ?string $title, ?string $address, string $class 
 
 function brand(array $site): string
 {
+    $defaults = bundledContent()['schema']['brandingDefaults'];
+    $logo = picture($site['logo'] ?? '', '', 'brand-image', true, $site['logoWidth'] ?? $defaults['logoWidth']);
+    $wordmark = ($site['wordmarkMode'] ?? 'text') === 'image'
+        ? picture($site['wordmark'] ?? '', $site['brand'], 'brand-wordmark', true, $site['wordmarkWidth'] ?? $defaults['wordmarkWidth'])
+        : '';
     ob_start(); ?>
-<a class="brand" href="/" aria-label="<?= escape($site['brand']) ?>, главная">
-  <?php if ($site['logo']): ?>
-    <?= picture($site['logo'], $site['brand'], 'brand-image', true) ?>
-  <?php else: ?>
-    <?= BRAND_MARK ?><span class="brand-name"><?= escape($site['brand']) ?></span>
-  <?php endif; ?>
+<a class="brand<?= $logo ? ' brand--stacked' : '' ?>" href="/" aria-label="<?= escape($site['brand']) ?>, главная">
+  <?= $logo ?: BRAND_MARK ?>
+  <?php if ($wordmark): ?><?= $wordmark ?><?php else: ?><span class="brand-name"><?= escape($site['brand']) ?></span><?php endif; ?>
   <?php if ($site['tagline']): ?><span class="brand-tagline"><?= escape($site['tagline']) ?></span><?php endif; ?>
 </a>
 <?php return ob_get_clean();
@@ -274,7 +277,7 @@ function renderBlock(array $content, array $block, string $tag, ?string $nextId,
     return ob_get_clean();
 }
 
-function documentPage(string $title, string $body, string $description = '', string $robots = '', string $script = '/site.js', string $style = '/site.css'): string
+function documentPage(string $title, string $body, string $description = '', string $robots = '', string $script = '/site.js', string $style = '/site.css?v=2'): string
 {
     ob_start(); ?>
 <!doctype html>

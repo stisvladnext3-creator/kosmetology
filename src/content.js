@@ -23,11 +23,12 @@ export function href(value, mode = 'link') {
 
 function fields(input, schema) {
   if (!isObject(input)) invalid('Неверный формат данных.');
-  return Object.fromEntries(schema.map(({ key, title, type, defaultValue = '' }) => {
+  return Object.fromEntries(schema.map(({ key, title, type, options, defaultValue = '' }) => {
     const raw = input[key] ?? defaultValue;
     const max = type === 'textarea' ? 4000 : type === 'text' ? 250 : 1500;
     if (typeof raw !== 'string' || raw.length > max) invalid(`Проверьте поле «${title}».`);
     const value = raw.trim();
+    if (options && !Object.hasOwn(options, value)) invalid(`Проверьте поле «${title}».`);
     if (value && ['link', 'image', 'video', 'external'].includes(type) && !href(value, type)) {
       invalid(`Проверьте адрес в поле «${title}».`);
     }

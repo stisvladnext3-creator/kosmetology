@@ -23,10 +23,33 @@ export const blockTypes = {
   contact: { title: 'Контакты и запись', fields: [...copy, ...action] },
 };
 
+export const brandingDefaults = {
+  wordmarkMode: 'text',
+  logoWidth: '44',
+  wordmarkWidth: '160',
+};
+
+const imageWidths = (key, title, sizes) => ({
+  ...label(key, title, 'select'),
+  defaultValue: brandingDefaults[key],
+  options: Object.fromEntries(sizes.map((size) => [size, `${size} пикс.`])),
+});
+
 export const identityFields = [
   label('brand', 'Название студии'),
   label('tagline', 'Подпись к логотипу'),
   label('logo', 'Изображение логотипа', 'image'),
+  imageWidths('logoWidth', 'Размер логотипа', [28, 36, 44, 52, 64, 76]),
+  {
+    ...label('wordmarkMode', 'Вид надписи', 'choice'),
+    defaultValue: brandingDefaults.wordmarkMode,
+    options: { text: 'Текст', image: 'Фото' },
+  },
+  {
+    ...label('wordmark', 'Изображение надписи', 'image'),
+    hint: 'До загрузки изображения показывается название студии.',
+  },
+  imageWidths('wordmarkWidth', 'Размер надписи', [104, 128, 160, 184, 208, 232]),
   label('headerButton', 'Текст кнопки в шапке'),
   label('headerHref', 'Ссылка кнопки в шапке', 'link'),
 ];
