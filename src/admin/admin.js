@@ -1,7 +1,7 @@
 import {
   blockTypes, brandingDefaults, identityFields, contactFields, footerFields, onlineBookingFields, feedbackFields,
   pageFields, serviceFields, navFields,
-} from '/editor-schema.js?v=2';
+} from '/editor-schema.js?v=3';
 
 const root = document.querySelector('#admin');
 const apiPath = root.dataset.apiPath;
@@ -252,6 +252,7 @@ function updateBrandPreview() {
   const logo = image(site.logo, 'logo', site.logoWidth ?? brandingDefaults.logoWidth);
   const wordmark = photoMode ? image(site.wordmark, 'wordmark', site.wordmarkWidth ?? brandingDefaults.wordmarkWidth) : '';
   const preview = panel.querySelector('[data-brand-preview]');
+  preview.dataset.brandGap = site.brandGap ?? brandingDefaults.brandGap;
   preview.innerHTML = `${logo || mark}
     <div class="brand-preview-copy">
       ${wordmark || `<span class="brand-preview-name">${escape(site.brand)}</span>`}

@@ -44,7 +44,7 @@ function brand(array $site): string
         ? picture($site['wordmark'] ?? '', $site['brand'], 'brand-wordmark', true, $site['wordmarkWidth'] ?? $defaults['wordmarkWidth'])
         : '';
     ob_start(); ?>
-<a class="brand" href="/" aria-label="<?= escape($site['brand']) ?>, главная">
+<a class="brand" href="/" data-brand-gap="<?= escape($site['brandGap'] ?? $defaults['brandGap']) ?>" aria-label="<?= escape($site['brand']) ?>, главная">
   <?= $logo ?: BRAND_MARK ?>
   <span class="brand-copy">
     <?php if ($wordmark): ?><?= $wordmark ?><?php else: ?><span class="brand-name"><?= escape($site['brand']) ?></span><?php endif; ?>
@@ -279,7 +279,7 @@ function renderBlock(array $content, array $block, string $tag, ?string $nextId,
     return ob_get_clean();
 }
 
-function documentPage(string $title, string $body, string $description = '', string $robots = '', string $script = '/site.js', string $style = '/site.css?v=3'): string
+function documentPage(string $title, string $body, string $description = '', string $robots = '', string $script = '/site.js', string $style = '/site.css?v=4'): string
 {
     ob_start(); ?>
 <!doctype html>

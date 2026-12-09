@@ -27,9 +27,10 @@ export const brandingDefaults = {
   wordmarkMode: 'text',
   logoWidth: '44',
   wordmarkWidth: '160',
+  brandGap: '12',
 };
 
-const imageWidths = (key, title, sizes) => ({
+const pixelOptions = (key, title, sizes) => ({
   ...label(key, title, 'select'),
   defaultValue: brandingDefaults[key],
   options: Object.fromEntries(sizes.map((size) => [size, `${size} пикс.`])),
@@ -39,7 +40,7 @@ export const identityFields = [
   label('brand', 'Название студии'),
   label('tagline', 'Подпись к логотипу'),
   label('logo', 'Изображение логотипа', 'image'),
-  imageWidths('logoWidth', 'Размер логотипа', [28, 36, 44, 52, 64, 76]),
+  pixelOptions('logoWidth', 'Размер логотипа', [28, 36, 44, 52, 64, 76]),
   {
     ...label('wordmarkMode', 'Вид надписи', 'choice'),
     defaultValue: brandingDefaults.wordmarkMode,
@@ -49,7 +50,8 @@ export const identityFields = [
     ...label('wordmark', 'Изображение надписи', 'image'),
     hint: 'До загрузки изображения показывается название студии.',
   },
-  imageWidths('wordmarkWidth', 'Размер надписи', [104, 128, 160, 184, 208, 232]),
+  pixelOptions('wordmarkWidth', 'Размер надписи', [104, 128, 160, 184, 208, 232]),
+  pixelOptions('brandGap', 'Отступ между логотипом и надписью', [0, 4, 8, 12, 16, 20, 24, 32, 40]),
   label('headerButton', 'Текст кнопки в шапке'),
   label('headerHref', 'Ссылка кнопки в шапке', 'link'),
 ];

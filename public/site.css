@@ -41,7 +41,15 @@ section[id] { scroll-margin-top: 1rem; }
 .site-header { position: relative; z-index: 5; background: #fcf8f9; border-bottom: 1px solid #dbc1cb; }
 .site-header:has(+ .main-with-hero) { position: absolute; inset: 0 0 auto; }
 .header-inner { min-height: var(--header-h); display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(max-content, 1fr); align-items: center; gap: 1.7rem; }
-.brand { display: inline-grid; width: fit-content; max-width: 100%; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: .7rem; }
+.brand { display: inline-grid; width: fit-content; max-width: 100%; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: var(--brand-gap, 12px); }
+.brand[data-brand-gap="0"] { --brand-gap: 0px; }
+.brand[data-brand-gap="4"] { --brand-gap: 4px; }
+.brand[data-brand-gap="8"] { --brand-gap: 8px; }
+.brand[data-brand-gap="16"] { --brand-gap: 16px; }
+.brand[data-brand-gap="20"] { --brand-gap: 20px; }
+.brand[data-brand-gap="24"] { --brand-gap: 24px; }
+.brand[data-brand-gap="32"] { --brand-gap: 32px; }
+.brand[data-brand-gap="40"] { --brand-gap: 40px; }
 .brand-copy { display: grid; min-width: 0; gap: .17rem; }
 .brand-name { font: 500 2.15rem/.86 var(--display); letter-spacing: .08em; text-transform: uppercase; overflow-wrap: anywhere; }
 .brand-mark { display: grid; grid-template-columns: repeat(2, 1fr); width: 1.6rem; height: 1.6rem; gap: 2px; transform: rotate(-9deg); color: var(--burgundy); }

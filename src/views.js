@@ -25,7 +25,7 @@ function brand(site) {
   const wordmark = site.wordmarkMode === 'image'
     ? picture(site.wordmark, site.brand, 'brand-wordmark', true, site.wordmarkWidth ?? brandingDefaults.wordmarkWidth)
     : '';
-  return `<a class="brand" href="/" aria-label="${e(site.brand)}, главная">
+  return `<a class="brand" href="/" data-brand-gap="${e(site.brandGap ?? brandingDefaults.brandGap)}" aria-label="${e(site.brand)}, главная">
     ${logo || mark}
     <span class="brand-copy">
       ${wordmark || `<span class="brand-name">${e(site.brand)}</span>`}
@@ -236,7 +236,7 @@ function renderBlock(content, block, tag, nextId, service) {
   </section>`;
 }
 
-function document(title, description, body, extraHead = '', script = '/site.js', style = '/site.css?v=3') {
+function document(title, description, body, extraHead = '', script = '/site.js', style = '/site.css?v=4') {
   return `<!doctype html>
 <html lang="ru">
 <head>
