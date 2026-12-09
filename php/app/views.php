@@ -44,10 +44,12 @@ function brand(array $site): string
         ? picture($site['wordmark'] ?? '', $site['brand'], 'brand-wordmark', true, $site['wordmarkWidth'] ?? $defaults['wordmarkWidth'])
         : '';
     ob_start(); ?>
-<a class="brand<?= $logo ? ' brand--stacked' : '' ?>" href="/" aria-label="<?= escape($site['brand']) ?>, главная">
+<a class="brand" href="/" aria-label="<?= escape($site['brand']) ?>, главная">
   <?= $logo ?: BRAND_MARK ?>
-  <?php if ($wordmark): ?><?= $wordmark ?><?php else: ?><span class="brand-name"><?= escape($site['brand']) ?></span><?php endif; ?>
-  <?php if ($site['tagline']): ?><span class="brand-tagline"><?= escape($site['tagline']) ?></span><?php endif; ?>
+  <span class="brand-copy">
+    <?php if ($wordmark): ?><?= $wordmark ?><?php else: ?><span class="brand-name"><?= escape($site['brand']) ?></span><?php endif; ?>
+    <?php if ($site['tagline']): ?><span class="brand-tagline"><?= escape($site['tagline']) ?></span><?php endif; ?>
+  </span>
 </a>
 <?php return ob_get_clean();
 }
@@ -277,7 +279,7 @@ function renderBlock(array $content, array $block, string $tag, ?string $nextId,
     return ob_get_clean();
 }
 
-function documentPage(string $title, string $body, string $description = '', string $robots = '', string $script = '/site.js', string $style = '/site.css?v=2'): string
+function documentPage(string $title, string $body, string $description = '', string $robots = '', string $script = '/site.js', string $style = '/site.css?v=3'): string
 {
     ob_start(); ?>
 <!doctype html>

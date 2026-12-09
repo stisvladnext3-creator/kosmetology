@@ -252,9 +252,11 @@ function updateBrandPreview() {
   const logo = image(site.logo, 'logo', site.logoWidth ?? brandingDefaults.logoWidth);
   const wordmark = photoMode ? image(site.wordmark, 'wordmark', site.wordmarkWidth ?? brandingDefaults.wordmarkWidth) : '';
   const preview = panel.querySelector('[data-brand-preview]');
-  preview.classList.toggle('brand-preview-lockup--stacked', Boolean(logo));
-  preview.innerHTML = `${logo || mark}${wordmark || `<span class="brand-preview-name">${escape(site.brand)}</span>`}
-    ${site.tagline ? `<span class="brand-preview-tagline">${escape(site.tagline)}</span>` : ''}`;
+  preview.innerHTML = `${logo || mark}
+    <div class="brand-preview-copy">
+      ${wordmark || `<span class="brand-preview-name">${escape(site.brand)}</span>`}
+      ${site.tagline ? `<span class="brand-preview-tagline">${escape(site.tagline)}</span>` : ''}
+    </div>`;
 }
 
 const bookingDate = new Intl.DateTimeFormat('ru', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/Moscow' });

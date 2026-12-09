@@ -41,20 +41,20 @@ section[id] { scroll-margin-top: 1rem; }
 .site-header { position: relative; z-index: 5; background: #fcf8f9; border-bottom: 1px solid #dbc1cb; }
 .site-header:has(+ .main-with-hero) { position: absolute; inset: 0 0 auto; }
 .header-inner { min-height: var(--header-h); display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(max-content, 1fr); align-items: center; gap: 1.7rem; }
-.brand { display: inline-grid; width: fit-content; max-width: 100%; grid-template-columns: auto auto; align-items: center; gap: .12rem .7rem; }
+.brand { display: inline-grid; width: fit-content; max-width: 100%; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: .7rem; }
+.brand-copy { display: grid; min-width: 0; gap: .17rem; }
 .brand-name { font: 500 2.15rem/.86 var(--display); letter-spacing: .08em; text-transform: uppercase; overflow-wrap: anywhere; }
 .brand-mark { display: grid; grid-template-columns: repeat(2, 1fr); width: 1.6rem; height: 1.6rem; gap: 2px; transform: rotate(-9deg); color: var(--burgundy); }
 .brand-mark i { display: block; border: 1px solid currentColor; border-radius: 80% 70% 10% 70%; }
 .brand-mark i:nth-child(2) { transform: rotate(90deg); }
 .brand-mark i:nth-child(3) { transform: rotate(-90deg); }
 .brand-mark i:nth-child(4) { transform: rotate(180deg); }
-.brand-tagline { grid-column: 2; color: var(--muted); font-size: .54rem; font-weight: 700; letter-spacing: .145em; overflow-wrap: anywhere; }
-.brand--stacked { display: flex; flex-direction: column; align-items: flex-start; gap: .22rem; }
-.brand--stacked .brand-name { font-size: clamp(1.35rem, 2.8vw, 1.9rem); line-height: 1; }
-.header-inner > .brand--stacked { margin-block: .45rem; }
+.brand-tagline { color: var(--muted); font-size: .54rem; font-weight: 700; letter-spacing: .145em; overflow-wrap: anywhere; }
+.brand:has(.brand-image) .brand-name { font-size: clamp(1.35rem, 2.8vw, 1.9rem); line-height: 1; }
+.header-inner > .brand:has(.brand-image) { margin-block: .45rem; }
 .brand-image, .brand-wordmark { max-width: 100%; height: auto; object-fit: contain; object-position: left center; }
 .brand-image { max-height: 5.5rem; }
-.brand-wordmark { grid-column: 2; max-height: 3rem; }
+.brand-wordmark { max-height: 3rem; }
 .header-nav { align-self: stretch; display: flex; align-items: center; justify-content: center; gap: clamp(1.1rem, 2.9vw, 3rem); }
 .header-nav > a:not(.button) { position: relative; color: #44403e; font-size: .85rem; font-weight: 600; white-space: nowrap; padding-block: .35rem; }
 .header-nav > a:not(.button):is(:hover, [aria-current]) { color: var(--burgundy); }
@@ -268,7 +268,7 @@ body:has(.booking-dialog[open]) { overflow: hidden; }
 .booking-message:empty { display: none; }
 
 @media (max-width: 1240px) {
-  .header-inner { grid-template-columns: auto minmax(0, 1fr) auto; gap: 1rem; }
+  .header-inner { grid-template-columns: minmax(0, 1fr) max-content auto; gap: 1rem; }
   .header-nav { gap: clamp(.85rem, 1.8vw, 1.5rem); }
 }
 @media (max-width: 1060px) {
