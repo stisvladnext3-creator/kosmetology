@@ -295,7 +295,8 @@ function renderBlock(array $content, array $block, string $tag, ?string $nextId,
 <section class="section catalog" id="<?= $id ?>">
   <div class="wrap">
     <div class="section-heading"><div><?= $kicker . $title ?><div class="section-copy"><?= $copy ?></div></div><?= $button ?></div>
-    <?php if ($list): ?><?= $list ?><?php elseif ($directions): ?><div class="service-grid"><?= implode('', array_map('serviceCard', $directions)) ?></div><?php endif; ?>
+        <?php if ($directions): ?><div class="service-grid"><?= implode('', array_map('serviceCard', $directions)) ?></div><?php endif; ?>
+        <?= $list ?>
   </div>
 </section>
 <?php elseif ($type === 'feature'):

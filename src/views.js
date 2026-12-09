@@ -232,7 +232,8 @@ function renderBlock(content, block, tag, nextId, service) {
           <div>${kicker}${title}<div class="section-copy">${copy}</div></div>
           ${action(content, block.button, block.href, 'text-link')}
         </div>
-        ${list || (directions.length ? `<div class="service-grid">${directions.map(serviceCard).join('')}</div>` : '')}
+        ${directions.length ? `<div class="service-grid">${directions.map(serviceCard).join('')}</div>` : ''}
+        ${list}
       </div>
     </section>`;
   }

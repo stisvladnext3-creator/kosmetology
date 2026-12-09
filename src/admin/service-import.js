@@ -3,6 +3,8 @@ const money = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 2 });
 const string = (value) => String(value ?? '').trim();
 const normalized = (value) => string(value).normalize('NFKC').toLocaleLowerCase('ru').replace(/ё/g, 'е').replace(/\s+/gu, ' ');
 const titleKey = (item) => JSON.stringify([normalized(item.category), normalized(item.title)]);
+const randomId = () => globalThis.crypto?.randomUUID?.()
+  ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 const aliases = {
   title: ['название', 'название услуги', 'услуга', 'title', 'service'],
   category: ['категория', 'группа', 'category'],
@@ -117,7 +119,7 @@ export async function readServiceFile(bytes, filename) {
   return {
     duplicates: records - groups.size,
     services: [...groups.values()].map(item => ({
-      slug: item.sourceId ? `service-${item.sourceId}` : `service-${globalThis.crypto.randomUUID()}`,
+      slug: item.sourceId ? `service-${item.sourceId}` : `service-${randomId()}`,
       sourceId: item.sourceId,
       title: item.title,
       category: item.category,
@@ -144,4 +146,13 @@ export function newServices(incoming, existing) {
     else titlesWithoutId.add(title);
     return true;
   });
+}
+
+export function isExistingService(item, existing) {
+  const ids = new Set(existing.map((service) => service.sourceId).filter(Boolean));
+  const slugs = new Set(existing.map((service) => service.slug));
+  const titles = new Set(existing.map(titleKey));
+  const titlesWithoutId = new Set(existing.filter((service) => !service.sourceId).map(titleKey));
+  return slugs.has(item.slug) || ids.has(item.sourceId)
+    || (item.sourceId ? titlesWithoutId : titles).has(titleKey(item));
 }

@@ -2,7 +2,7 @@ import {
   blockTypes, brandingDefaults, identityFields, contactFields, footerFields, onlineBookingFields, feedbackFields,
   pageFields, serviceFields, navFields, maxServices,
 } from '/editor-schema.js?v=4';
-import { newServices, readServiceFile } from './service-import.js';
+import { isExistingService, newServices, readServiceFile } from './service-import.js';
 
 const root = document.querySelector('#admin');
 const apiPath = root.dataset.apiPath;
@@ -16,6 +16,8 @@ const tabs = {
 const escape = (value = '') => String(value).replace(/[&<>"']/g, (character) => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
 })[character]);
+const createId = () => globalThis.crypto?.randomUUID?.()
+  ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 
 let content;
 let revision;
@@ -97,7 +99,9 @@ function showLogin(error = '') {
 async function initialize() {
   const result = await api('content');
   ({ content, revision, csrf } = result);
-  view = 'pages';
+  // Open the catalogue first so imported services are immediately available
+  // for editing after signing in.
+  view = 'services';
   index = 0;
   dirty = false;
   bookingsReady = false;
@@ -192,23 +196,53 @@ function blockEditor(owner) {
   </section>`;
 }
 
-function serviceOptions() {
-  const query = serviceQuery.trim().toLocaleLowerCase('ru').replace(/ё/g, 'е');
-  return content.services.map((item, i) => {
-    const text = item.category ? `${item.category} / ${item.title}` : item.title;
-    if (i !== index && !text.toLocaleLowerCase('ru').replace(/ё/g, 'е').includes(query)) return '';
-    return `<option value="${i}"${i === index ? ' selected' : ''}>${escape(text)}</option>`;
-  }).join('');
+function normalizedServiceText(value) {
+  return String(value ?? '').toLocaleLowerCase('ru').replace(/ё/g, 'е');
+}
+
+function matchingServices() {
+  const query = normalizedServiceText(serviceQuery);
+  return content.services
+    .map((item, i) => ({ item, index: i }))
+    .filter(({ item }) => {
+      if (!query) return true;
+      const text = `${item.category || ''} ${item.title || ''} ${item.slug || ''} ${item.sourceId || ''}`;
+      return normalizedServiceText(text).includes(query);
+    });
+}
+
+function serviceDirectoryItems() {
+  const items = matchingServices();
+  if (!items.length) return '<p class="service-list-empty">По вашему запросу услуги не найдены.</p>';
+  return items.map(({ item, index: itemIndex }) => `<article class="service-row${itemIndex === index ? ' is-selected' : ''}">
+      <div class="service-row-copy">
+        <strong>${escape(item.title || 'Без названия')}</strong>
+        <small>${escape(item.category || 'Без категории')}${item.sourceId ? ` · ID ${escape(item.sourceId)}` : ''}</small>
+      </div>
+      <div class="service-row-meta"><span>${item.visible ? 'Показывается' : 'Скрыта'}</span><button type="button" class="admin-secondary" data-action="entry" data-index="${itemIndex}">Редактировать</button></div>
+    </article>`).join('');
+}
+
+function serviceDirectory() {
+  return `<section class="admin-panel service-directory">
+    <div class="panel-heading"><div><h2>Каталог услуг</h2><p>Откройте любую опубликованную или импортированную услугу и измените её поля и блоки.</p></div><button class="admin-secondary" type="button" data-action="add-entry">+ Добавить услугу</button></div>
+    <label class="service-directory-search">Поиск по названию, категории или ID<input type="search" data-service-query value="${escape(serviceQuery)}" placeholder="Например, контурная пластика"></label>
+    <div class="service-list" data-service-list>${serviceDirectoryItems()}</div>
+  </section>`;
 }
 
 function importServicesPanel() {
   const proposal = pendingImport ? newServices(pendingImport.services, content.services) : [];
+  const importRows = pendingImport?.services.map((item) => {
+    const isNew = !isExistingService(item, content.services);
+    return `<li class="service-import-row${isNew ? '' : ' is-existing'}"><span><strong>${escape(item.title)}</strong><small>${escape(item.category)}${item.price ? ` · ${escape(item.price)}` : ''}${item.duration ? ` · ${escape(item.duration)}` : ''}</small></span><em>${isNew ? 'Будет добавлена' : 'Уже в каталоге'}</em></li>`;
+  }).join('') ?? '';
   return `<section class="admin-panel">
     <div class="panel-heading"><div><h2>Импорт услуг из файла</h2><p>XLS, XLSX или CSV со столбцами «Категория» и «Название».</p></div></div>
     <label class="upload-field"><span>Выбрать файл с услугами</span><input type="file" data-import-services accept=".xls,.xlsx,.csv"></label>
     ${pendingImport ? `<div class="service-import-preview">
-      <p><strong>Новых услуг — ${proposal.length}</strong>. Уже в каталоге — ${pendingImport.services.length - proposal.length}. Объединено строк с повторами — ${pendingImport.duplicates}.</p>
-      ${proposal.length ? `<ul>${proposal.slice(0, 5).map(item => `<li>${escape(item.category)} · ${escape(item.title)} · ${escape(item.price)}</li>`).join('')}</ul>` : ''}
+      <p><strong>Распознано услуг — ${pendingImport.services.length}</strong>. Новых — ${proposal.length}. Уже в каталоге — ${pendingImport.services.length - proposal.length}. Объединено строк с повторами — ${pendingImport.duplicates}.</p>
+      <ul class="service-import-list">${importRows}</ul>
       <div class="service-import-actions">
         ${proposal.length ? `<button class="admin-primary" type="button" data-action="apply-service-import">Добавить в черновик</button>` : ''}
         <button class="admin-secondary" type="button" data-action="cancel-service-import">Закрыть предпросмотр</button>
@@ -230,11 +264,7 @@ function entries() {
   const navigation = isPage ? `<div class="entry-tabs" aria-label="${tabs[view]}">
       ${list.map((item, i) => `<button type="button" data-action="entry" data-index="${i}" aria-pressed="${i === index}">${escape(item.title || 'Без названия')}</button>`).join('')}
       ${add}
-    </div>` : `<div class="admin-panel service-picker">
-      <label>Поиск в списке<input type="search" data-service-query value="${escape(serviceQuery)}"></label>
-      <label>Услуга<select data-service-picker>${serviceOptions()}</select></label>
-      ${add}
-    </div>`;
+    </div>` : '';
   return `${navigation}
     <section class="admin-panel">
       <div class="panel-heading">
@@ -328,7 +358,7 @@ function passwordPanel() {
 
 function main() {
   if (view === 'pages') return entries();
-  if (view === 'services') return importServicesPanel() + entries();
+  if (view === 'services') return importServicesPanel() + serviceDirectory() + entries();
   if (view === 'nav') return linksEditor('site.nav', 'Основное меню', 'Порядок здесь совпадает с порядком ссылок на сайте.');
   if (view === 'footer') return settings('Футер сайта', footerFields, 'site.footer', switchField('Показывать футер', 'site.footer.visible', content.site.footer.visible))
     + linksEditor('site.footer.links', 'Ссылки в футере', 'Общие контакты и логотип берутся из настроек студии.');
@@ -399,7 +429,8 @@ async function loadBookings(before) {
 root.addEventListener('input', (event) => {
   if (event.target.matches('[data-service-query]')) {
     serviceQuery = event.target.value;
-    root.querySelector('[data-service-picker]').innerHTML = serviceOptions();
+    const list = root.querySelector('[data-service-list]');
+    if (list) list.innerHTML = serviceDirectoryItems();
     return;
   }
   const input = event.target.closest('[data-field]');
@@ -426,15 +457,6 @@ root.addEventListener('toggle', (event) => {
 
 root.addEventListener('change', async (event) => {
   const input = event.target;
-  if (input.matches('[data-service-picker]')) {
-    if (uploads || saving) {
-      input.value = String(index);
-      return;
-    }
-    index = Number(input.value);
-    render();
-    return;
-  }
   if (input.matches('[data-import-services]')) {
     const file = input.files?.[0];
     if (!file || uploads || saving) return;
@@ -499,7 +521,7 @@ function structureChanged() {
 
 function addEntry() {
   const isPage = view === 'pages';
-  const id = crypto.randomUUID();
+  const id = createId();
   const slug = `${isPage ? 'page' : 'service'}-${id.slice(0, 8)}`;
   const title = isPage ? 'Новая страница' : 'Новая услуга';
   content[view].push({
@@ -561,7 +583,7 @@ root.addEventListener('click', async (event) => {
     if (action === 'add-entry') return addEntry();
     if (action === 'add-block') {
       const type = root.querySelector('#new-block-type').value;
-      const id = `block-${crypto.randomUUID()}`;
+      const id = `block-${createId()}`;
       content[view][index].blocks.push({ id, type, visible: true });
       opened.add(id);
       return structureChanged();
