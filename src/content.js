@@ -7,6 +7,43 @@ const invalid = (message) => { throw new InputError(message); };
 const isObject = (value) => value && typeof value === 'object' && !Array.isArray(value);
 const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const reserved = new Set(['admin', 'api', 'booking', 'fonts', 'media', 'uploads']);
+const clinicReplacements = [
+  ['СТУДИЯ КОСМЕТОЛОГИИ', 'КЛИНИКА КОСМЕТОЛОГИИ'],
+  ['Студия косметологии', 'Клиника косметологии'],
+  ['студия косметологии', 'клиника косметологии'],
+  ['УСЛУГИ СТУДИИ', 'УСЛУГИ КЛИНИКИ'],
+  ['Услуги студии', 'Услуги клиники'],
+  ['услуги студии', 'услуги клиники'],
+  ['О СТУДИИ', 'О КЛИНИКЕ'],
+  ['О Студии', 'О Клинике'],
+  ['О студии', 'О клинике'],
+  ['о студии', 'о клинике'],
+  ['студии Luméa', 'клиники Luméa'],
+  ['Администратор студии', 'Администратор клиники'],
+  ['администратор студии', 'администратор клиники'],
+  ['из настроек студии', 'из настроек клиники'],
+  ['СТУДИИ', 'КЛИНИКИ'],
+  ['Студии', 'Клиники'],
+  ['студии', 'клиники'],
+  ['СТУДИЮ', 'КЛИНИКУ'],
+  ['Студию', 'Клинику'],
+  ['студию', 'клинику'],
+  ['СТУДИЯ', 'КЛИНИКА'],
+  ['Студия', 'Клиника'],
+  ['студия', 'клиника'],
+];
+
+const clinicText = (value) => clinicReplacements.reduce((result, [from, to]) => result.replaceAll(from, to), value);
+
+export function withClinicCopy(content) {
+  const replace = (value) => {
+    if (typeof value === 'string') return clinicText(value);
+    if (Array.isArray(value)) return value.map(replace);
+    if (isObject(value)) return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, replace(item)]));
+    return value;
+  };
+  return replace(content);
+}
 
 export function href(value, mode = 'link') {
   if (typeof value !== 'string' || /[\s\\\u0000-\u001F\u007F]/u.test(value)) return '';
@@ -68,7 +105,7 @@ export function cleanContent(input) {
   if (!isObject(input) || !isObject(input.site)) invalid('Неверный формат сайта.');
   const { site } = input;
   const siteData = fields(site, siteFields);
-  if (!siteData.brand) invalid('Укажите название студии.');
+  if (!siteData.brand) invalid('Укажите название клиники.');
   const pages = unique(list(input.pages, 60, (item) => {
     const page = fields(item, pageFields);
     if (!page.title || (page.slug && (!slugPattern.test(page.slug) || reserved.has(page.slug))) || page.slug.length > 70) {
@@ -101,11 +138,11 @@ export function cleanContent(input) {
 }
 
 export function withStudioServices(content) {
-  if (content.serviceCatalogVersion === 1) return content;
+  if (content.serviceCatalogVersion === 1) return withClinicCopy(content);
   const slugs = new Set(content.services.map(service => service.slug));
   const ids = new Set(content.services.map(service => service.sourceId));
   const services = studioServices.filter(service => !slugs.has(service.slug) && !ids.has(service.sourceId));
-  return { ...content, serviceCatalogVersion: 1, services: [...content.services, ...services] };
+  return withClinicCopy({ ...content, serviceCatalogVersion: 1, services: [...content.services, ...services] });
 }
 
 export function bookingHref(content) {

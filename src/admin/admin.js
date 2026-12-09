@@ -1,7 +1,7 @@
 import {
   blockTypes, brandingDefaults, identityFields, contactFields, footerFields, onlineBookingFields, feedbackFields,
   pageFields, serviceFields, navFields, maxServices,
-} from '/editor-schema.js?v=4';
+} from '/editor-schema.js?v=5';
 import { isExistingService, newServices, readServiceFile } from './service-import.js';
 
 const root = document.querySelector('#admin');
@@ -361,7 +361,7 @@ function main() {
   if (view === 'services') return importServicesPanel() + serviceDirectory() + entries();
   if (view === 'nav') return linksEditor('site.nav', 'Основное меню', 'Порядок здесь совпадает с порядком ссылок на сайте.');
   if (view === 'footer') return settings('Футер сайта', footerFields, 'site.footer', switchField('Показывать футер', 'site.footer.visible', content.site.footer.visible))
-    + linksEditor('site.footer.links', 'Ссылки в футере', 'Общие контакты и логотип берутся из настроек студии.');
+    + linksEditor('site.footer.links', 'Ссылки в футере', 'Общие контакты и логотип берутся из настроек клиники.');
   if (view === 'brand') return brandSettings()
     + settings('Контакты для шапки, футера и страницы «Контакты»', contactFields, 'site');
   if (view === 'booking') return settings('Онлайн-запись через YCLIENTS', onlineBookingFields, 'site.booking')

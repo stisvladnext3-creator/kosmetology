@@ -66,7 +66,7 @@ final class StudioDatabase
     public function content(): array
     {
         $row = $this->query('SELECT revision, data FROM lumea_content WHERE id = 1')->fetch();
-        return ['revision' => (int)$row['revision'], 'content' => withStudioServices(json_decode($row['data'], true, 64, JSON_THROW_ON_ERROR))];
+        return ['revision' => (int)$row['revision'], 'content' => withClinicCopy(withStudioServices(json_decode($row['data'], true, 64, JSON_THROW_ON_ERROR)))];
     }
 
     public function limit(string $key, int $maximum, int $interval): bool

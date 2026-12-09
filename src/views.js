@@ -78,7 +78,7 @@ function contactLinks(site, className = '') {
   const phone = site.phone.replace(/[^+\d]/g, '');
   const label = phone
     ? `<a class="studio-phone" href="tel:${e(phone)}">${e(site.phone)}</a>`
-    : '<span class="studio-phone"><span aria-hidden="true">+7 (___) ___-__-__</span><span class="sr-only">Телефон студии пока не указан</span></span>';
+    : '<span class="studio-phone"><span aria-hidden="true">+7 (___) ___-__-__</span><span class="sr-only">Телефон клиники пока не указан</span></span>';
   return `<div class="contact-links ${className}">
     ${label}
     <span class="messenger-links">
@@ -226,13 +226,14 @@ function renderBlock(content, block, tag, nextId, service) {
     const services = content.services.filter((item) => item.visible);
     const directions = services.filter(item => !item.sourceId && (!item.category || directionSlugs.includes(item.slug)));
     const list = content.currentPage?.slug === '' ? '' : priceList(services);
+    const showDirections = block.showDirections !== 'hide';
     return `<section class="section catalog" id="${id}">
       <div class="wrap">
         <div class="section-heading">
           <div>${kicker}${title}<div class="section-copy">${copy}</div></div>
           ${action(content, block.button, block.href, 'text-link')}
         </div>
-        ${directions.length ? `<div class="service-grid">${directions.map(serviceCard).join('')}</div>` : ''}
+        ${showDirections && directions.length ? `<div class="service-grid">${directions.map(serviceCard).join('')}</div>` : ''}
         ${list}
       </div>
     </section>`;
@@ -264,7 +265,7 @@ function renderBlock(content, block, tag, nextId, service) {
   </section>`;
 }
 
-function document(title, description, body, extraHead = '', script = '/site.js?v=2', style = '/site.css?v=5') {
+function document(title, description, body, extraHead = '', script = '/site.js?v=2', style = '/site.css?v=6') {
   return `<!doctype html>
 <html lang="ru">
 <head>
@@ -289,7 +290,7 @@ export function renderPage(content, page, { pathname = '', service, notFound = f
     ? [{ id: 'service-details', type: 'intro', title: page.title, eyebrow: page.category, text: page.description, button: 'Записаться', href: '#booking' }]
     : page.blocks.filter((block) => block.visible);
   const firstTitled = visible.findIndex((block) => block.title || (block.type === 'hero' && block.accent));
-  const title = page.slug === '' ? `${content.site.brand} — студия косметологии` : `${page.title} — ${content.site.brand}`;
+  const title = page.slug === '' ? `${content.site.brand} — клиника косметологии` : `${page.title} — ${content.site.brand}`;
   const floatingButton = page.slug === ''
     ? action(content, content.site.booking.floatingButton ?? defaultFloatingButton, '#booking', 'button floating-booking') : '';
   const body = `<a class="skip-link" href="#main">Перейти к содержимому</a>
@@ -318,7 +319,7 @@ export function adminPage(adminPath) {
   const body = `<div class="admin-app" id="admin" data-api-path="${e(adminPath)}/api">
     <main class="login-shell">
       <div class="login-card">
-        <a href="/" class="admin-wordmark">${mark}<span>Студия</span></a>
+        <a href="/" class="admin-wordmark">${mark}<span>Клиника</span></a>
         <h1>Вход в админку</h1>
         <form id="login-form" method="post" action="${e(adminPath)}/api/login" hidden>
           <label>Логин<input name="username" autocomplete="username" required></label>
@@ -331,5 +332,5 @@ export function adminPage(adminPath) {
       </div>
     </main>
   </div>`;
-  return document('Админка студии', '', body, '<meta name="robots" content="noindex, nofollow">', `${adminPath}/assets/admin.js`, `${adminPath}/assets/admin.css`);
+  return document('Админка клиники', '', body, '<meta name="robots" content="noindex, nofollow">', `${adminPath}/assets/admin.js`, `${adminPath}/assets/admin.css`);
 }

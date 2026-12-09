@@ -17,7 +17,18 @@ export const blockTypes = {
     ],
   },
   intro: { title: 'Вступление', fields: [...copy, ...action] },
-  catalog: { title: 'Каталог услуг', fields: [...copy, ...action] },
+  catalog: {
+    title: 'Каталог услуг',
+    fields: [
+      ...copy,
+      ...action,
+      {
+        ...label('showDirections', 'Показывать карточки направлений', 'choice'),
+        defaultValue: 'show',
+        options: { show: 'Показывать', hide: 'Скрыть' },
+      },
+    ],
+  },
   feature: { title: 'Текст и фото', fields: [...copy, label('image', 'Фото', 'image'), label('imageAlt', 'Описание фото'), ...action] },
   text: { title: 'Текстовый блок', fields: copy },
   contact: { title: 'Контакты и запись', fields: [...copy, ...action] },
@@ -37,7 +48,7 @@ const pixelOptions = (key, title, sizes) => ({
 });
 
 export const identityFields = [
-  label('brand', 'Название студии'),
+  label('brand', 'Название клиники'),
   label('tagline', 'Подпись к логотипу'),
   label('logo', 'Изображение логотипа', 'image'),
   pixelOptions('logoWidth', 'Размер логотипа', [28, 36, 44, 52, 64, 76]),
@@ -48,7 +59,7 @@ export const identityFields = [
   },
   {
     ...label('wordmark', 'Изображение надписи', 'image'),
-    hint: 'До загрузки изображения показывается название студии.',
+    hint: 'До загрузки изображения показывается название клиники.',
   },
   pixelOptions('wordmarkWidth', 'Размер надписи', [104, 128, 160, 184, 208, 232]),
   pixelOptions('brandGap', 'Отступ между логотипом и надписью', [0, 4, 8, 12, 16, 20, 24, 32, 40]),
@@ -68,7 +79,7 @@ export const contactFields = [
 export const siteFields = [...identityFields, ...contactFields];
 
 export const footerFields = [
-  label('summary', 'Текст о студии', 'textarea'),
+  label('summary', 'Текст о клинике', 'textarea'),
   label('navTitle', 'Заголовок меню'),
   label('contactTitle', 'Заголовок контактов'),
   label('copyright', 'Подпись об авторских правах'),

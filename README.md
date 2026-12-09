@@ -1,6 +1,6 @@
 # Luméa
 
-Сайт студии косметологии с полноэкранным видео, каталогом услуг, формой записи и админкой. Страницы формируются на сервере. Контент, заявки и учётная запись хранятся в SQLite.
+Сайт клиники косметологии с полноэкранным видео, каталогом услуг, формой записи и админкой. Страницы формируются на сервере. Контент, заявки и учётная запись хранятся в SQLite.
 
 ## Установка на PHP-хостинг
 
@@ -50,4 +50,4 @@ npm run --silent admin:path
 
 ## Стартовые материалы
 
-Luméa — рабочее название. Контакты студии, список процедур и политику конфиденциальности можно заполнить перед публикацией. Фотографии служат иллюстрациями. Фоновое видео — [Close Up Video of a Woman Touching Her Face](https://www.pexels.com/video/close-up-video-of-a-woman-touching-her-face-8946746/) от KoolShooters, [лицензия Pexels](https://www.pexels.com/license/). Лицензии шрифтов находятся в `public/fonts/`. Значки мессенджеров взяты из [Simple Icons](https://simpleicons.org/).
+Luméa — рабочее название. Контакты клиники, список процедур и политику конфиденциальности можно заполнить перед публикацией. Фотографии служат иллюстрациями. Фоновое видео — [Close Up Video of a Woman Touching Her Face](https://www.pexels.com/video/close-up-video-of-a-woman-touching-her-face-8946746/) от KoolShooters, [лицензия Pexels](https://www.pexels.com/license/). Лицензии шрифтов находятся в `public/fonts/`. Значки мессенджеров взяты из [Simple Icons](https://simpleicons.org/).

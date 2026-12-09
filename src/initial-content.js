@@ -5,14 +5,15 @@ const page = (slug, title, description, blocks) => ({ slug, title, description, 
 const link = (title, href) => ({ title, href, visible: true });
 
 const catalog = (id, fields = {}) => block(id, 'catalog', {
-  eyebrow: 'УСЛУГИ СТУДИИ',
+  eyebrow: 'УСЛУГИ КЛИНИКИ',
   title: 'Направления косметологии',
   text: 'Уход, который учитывает особенности вашей кожи и ваши пожелания.',
+  showDirections: 'show',
   ...fields,
 });
 
 const about = (id, button = '', href = '') => block(id, 'feature', {
-  eyebrow: 'О СТУДИИ',
+  eyebrow: 'О КЛИНИКЕ',
   title: 'Внимание к вам\nв каждой детали',
   text: 'В Luméa знакомство начинается с разговора. Обсуждаем ваши пожелания, объясняем, как проходит каждая процедура, и вместе выбираем подходящий уход.',
   image: '/media/studio.webp',
@@ -33,7 +34,7 @@ function service(slug, title, description, image, imageAlt, detail, preparation)
     slug, title, description, image, imageAlt, price: 'По запросу', duration: '', visible: true,
     blocks: [
       block(`${slug}-intro`, 'feature', {
-        eyebrow: 'УСЛУГИ СТУДИИ', title, text: detail, image, imageAlt,
+        eyebrow: 'УСЛУГИ КЛИНИКИ', title, text: detail, image, imageAlt,
         button: 'Записаться на консультацию', href: '#booking',
       }),
       block(`${slug}-preparation`, 'text', { title: 'Перед процедурой', text: preparation }),
@@ -45,33 +46,33 @@ function service(slug, title, description, image, imageAlt, detail, preparation)
 export const initialContent = {
   site: {
     brand: 'Luméa',
-    tagline: 'СТУДИЯ КОСМЕТОЛОГИИ',
+    tagline: 'КЛИНИКА КОСМЕТОЛОГИИ',
     logo: '',
     headerButton: 'Записаться на приём',
     headerHref: '#booking',
     phone: '', email: '', address: '',
     hours: 'По предварительной записи',
-    nav: [link('Главная', '/'), link('Услуги', '/services'), link('О студии', '/about'), link('Контакты', '/contacts')],
+    nav: [link('Главная', '/'), link('Услуги', '/services'), link('О клинике', '/about'), link('Контакты', '/contacts')],
     footer: {
       visible: true,
-      summary: 'Студия косметологии и бережного ухода за кожей.',
-      navTitle: 'СТУДИЯ', contactTitle: 'СВЯЗАТЬСЯ',
-      links: [link('Услуги', '/services'), link('О студии', '/about'), link('Контакты', '/contacts')],
+      summary: 'Клиника косметологии и бережного ухода за кожей.',
+      navTitle: 'КЛИНИКА', contactTitle: 'СВЯЗАТЬСЯ',
+      links: [link('Услуги', '/services'), link('О клинике', '/about'), link('Контакты', '/contacts')],
       copyright: '', note: '',
     },
     booking: {
       title: 'Записаться на приём',
-      text: 'Оставьте имя и телефон. Администратор студии свяжется с вами, чтобы подобрать время.',
+      text: 'Оставьте имя и телефон. Администратор клиники свяжется с вами, чтобы подобрать время.',
       button: 'Отправить заявку',
-      consent: 'Я согласен(на), чтобы студия использовала моё имя и номер телефона для связи по заявке.',
+      consent: 'Я согласен(на), чтобы клиника использовала моё имя и номер телефона для связи по заявке.',
       privacyLink: '',
-      success: 'Заявка отправлена. Администратор студии свяжется с вами для согласования времени.',
+      success: 'Заявка отправлена. Администратор клиники свяжется с вами для согласования времени.',
     },
   },
   pages: [
-    page('', 'Главная', 'Luméa — студия косметологии и ухода за кожей.', [
+    page('', 'Главная', 'Luméa — клиника косметологии и ухода за кожей.', [
       block('home-hero', 'hero', {
-        eyebrow: 'СТУДИЯ КОСМЕТОЛОГИИ LUMÉA',
+        eyebrow: 'КЛИНИКА КОСМЕТОЛОГИИ LUMÉA',
         title: 'Красота в вашей',
         accent: 'природе.',
         text: 'Современная косметология и бережный уход, подобранный для вас.',
@@ -84,20 +85,20 @@ export const initialContent = {
         scroll: 'ЛИСТАЙТЕ НИЖЕ',
       }),
       catalog('directions', { button: 'Все услуги', href: '/services' }),
-      about('home-about', 'Узнать о студии', '/about'),
+      about('home-about', 'Узнать о клинике', '/about'),
       contact('home-contact'),
     ]),
-    page('services', 'Услуги', 'Направления косметологии в студии Luméa.', [
-      block('services-intro', 'intro', { eyebrow: 'LUMÉA', title: 'Услуги студии', text: 'Выберите направление или начните с консультации, чтобы обсудить подходящие процедуры.' }),
+    page('services', 'Услуги', 'Направления косметологии в клинике Luméa.', [
+      block('services-intro', 'intro', { eyebrow: 'LUMÉA', title: 'Услуги клиники', text: 'Выберите направление или начните с консультации, чтобы обсудить подходящие процедуры.' }),
       catalog('services-catalog', { eyebrow: '', title: 'Направления' }),
       contact('services-contact'),
     ]),
-    page('about', 'О студии', 'Знакомство со студией косметологии Luméa.', [
+    page('about', 'О клинике', 'Знакомство с клиникой косметологии Luméa.', [
       about('about-studio', 'Посмотреть услуги', '/services'),
       block('about-visit', 'text', { title: 'Как проходит первый визит', text: 'На первом визите мы обсудим ваши пожелания и привычный уход. Специалист расскажет о процедурах и поможет составить план с учётом ваших особенностей.' }),
       contact('about-contact'),
     ]),
-    page('contacts', 'Контакты', 'Контакты и запись в студию косметологии Luméa.', [
+    page('contacts', 'Контакты', 'Контакты и запись в клинику косметологии Luméa.', [
       contact('contacts-info'),
     ]),
   ],

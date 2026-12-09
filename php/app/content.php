@@ -109,7 +109,7 @@ function cleanContent(mixed $input): array
     $site = $input['site'];
     $siteData = cleanFields($site, $schema['siteFields']);
     if ($siteData['brand'] === '') {
-        throw new RequestError('Укажите название студии.');
+        throw new RequestError('Укажите название клиники.');
     }
     $pages = cleanList($input['pages'] ?? null, 60, function ($item) use ($schema) {
         $page = cleanFields($item, $schema['pageFields']);
@@ -165,6 +165,25 @@ function withStudioServices(array $content): array
         }
     }
     $content['serviceCatalogVersion'] = 1;
+    return $content;
+}
+
+function clinicText(string $value): string
+{
+    return str_replace(
+        ['СТУДИЯ КОСМЕТОЛОГИИ', 'Студия косметологии', 'студия косметологии', 'УСЛУГИ СТУДИИ', 'Услуги студии', 'услуги студии', 'О СТУДИИ', 'О Студии', 'О студии', 'о студии', 'студии Luméa', 'Администратор студии', 'администратор студии', 'из настроек студии', 'СТУДИИ', 'Студии', 'студии', 'СТУДИЮ', 'Студию', 'студию', 'СТУДИЯ', 'Студия', 'студия'],
+        ['КЛИНИКА КОСМЕТОЛОГИИ', 'Клиника косметологии', 'клиника косметологии', 'УСЛУГИ КЛИНИКИ', 'Услуги клиники', 'услуги клиники', 'О КЛИНИКЕ', 'О Клинике', 'О клинике', 'о клинике', 'клиники Luméa', 'Администратор клиники', 'администратор клиники', 'из настроек клиники', 'КЛИНИКИ', 'Клиники', 'клиники', 'КЛИНИКУ', 'Клинику', 'клинику', 'КЛИНИКА', 'Клиника', 'клиника'],
+        $value,
+    );
+}
+
+function withClinicCopy(array $content): array
+{
+    array_walk_recursive($content, function (&$value): void {
+        if (is_string($value)) {
+            $value = clinicText($value);
+        }
+    });
     return $content;
 }
 

@@ -85,7 +85,7 @@ function contactLinks(array $site, string $class = ''): string
     ob_start(); ?>
 <div class="contact-links <?= escape($class) ?>">
   <?php if ($phone): ?><a class="studio-phone" href="tel:<?= escape($phone) ?>"><?= escape($site['phone']) ?></a>
-  <?php else: ?><span class="studio-phone"><span aria-hidden="true">+7 (___) ___-__-__</span><span class="sr-only">Телефон студии пока не указан</span></span><?php endif; ?>
+  <?php else: ?><span class="studio-phone"><span aria-hidden="true">+7 (___) ___-__-__</span><span class="sr-only">Телефон клиники пока не указан</span></span><?php endif; ?>
   <span class="messenger-links">
     <?= messenger('Telegram', 'telegram', $site['telegram']) ?>
     <?= messenger('WhatsApp', 'whatsapp', $site['whatsapp']) ?>
@@ -291,11 +291,12 @@ function renderBlock(array $content, array $block, string $tag, ?string $nextId,
         $directionSlugs = bundledContent()['schema']['directionSlugs'];
         $directions = array_filter($services, fn($item) => empty($item['sourceId'])
             && (empty($item['category']) || in_array($item['slug'], $directionSlugs, true)));
+        $showDirections = ($block['showDirections'] ?? 'show') !== 'hide';
         $list = ($content['currentPage']['slug'] ?? null) === '' ? '' : priceList($services, $directionSlugs); ?>
 <section class="section catalog" id="<?= $id ?>">
   <div class="wrap">
     <div class="section-heading"><div><?= $kicker . $title ?><div class="section-copy"><?= $copy ?></div></div><?= $button ?></div>
-        <?php if ($directions): ?><div class="service-grid"><?= implode('', array_map('serviceCard', $directions)) ?></div><?php endif; ?>
+        <?php if ($showDirections && $directions): ?><div class="service-grid"><?= implode('', array_map('serviceCard', $directions)) ?></div><?php endif; ?>
         <?= $list ?>
   </div>
 </section>
@@ -325,7 +326,7 @@ function renderBlock(array $content, array $block, string $tag, ?string $nextId,
     return ob_get_clean();
 }
 
-function documentPage(string $title, string $body, string $description = '', string $robots = '', string $script = '/site.js?v=2', string $style = '/site.css?v=5'): string
+function documentPage(string $title, string $body, string $description = '', string $robots = '', string $script = '/site.js?v=2', string $style = '/site.css?v=6'): string
 {
     ob_start(); ?>
 <!doctype html>
@@ -367,7 +368,7 @@ function renderPage(array $content, array $page, string $path, ?array $service =
     }
     $site = $content['site'];
     $home = ($page['slug'] ?? null) === '';
-    $title = $home ? $site['brand'] . ' — студия косметологии' : $page['title'] . ' — ' . $site['brand'];
+    $title = $home ? $site['brand'] . ' — клиника косметологии' : $page['title'] . ' — ' . $site['brand'];
     ob_start(); ?>
 <a class="skip-link" href="#main">Перейти к содержимому</a>
 <?= siteHeader($content, $path) ?>
@@ -389,7 +390,7 @@ function adminPage(string $path): string
 <div class="admin-app" id="admin" data-api-path="<?= escape($path) ?>/api">
   <main class="login-shell">
     <div class="login-card">
-      <a href="/" class="admin-wordmark"><?= BRAND_MARK ?><span>Студия</span></a>
+      <a href="/" class="admin-wordmark"><?= BRAND_MARK ?><span>Клиника</span></a>
       <h1>Вход в админку</h1>
       <form id="login-form" method="post" action="<?= escape($path) ?>/api/login" hidden>
         <label>Логин<input name="username" autocomplete="username" required></label>
@@ -402,7 +403,7 @@ function adminPage(string $path): string
     </div>
   </main>
 </div>
-<?php return documentPage('Админка студии', ob_get_clean(), '', 'noindex, nofollow', $path . '/assets/admin.js', $path . '/assets/admin.css');
+<?php return documentPage('Админка клиники', ob_get_clean(), '', 'noindex, nofollow', $path . '/assets/admin.js', $path . '/assets/admin.css');
 }
 
 function infoPage(string $title, string $text = ''): string
