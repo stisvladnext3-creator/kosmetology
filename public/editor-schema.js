@@ -101,6 +101,7 @@ export const pageFields = [
 
 export const serviceFields = [
   label('title', 'Название услуги'),
+  label('category', 'Категория'),
   label('slug', 'Адрес услуги'),
   label('description', 'Краткое описание', 'textarea'),
   label('image', 'Фото карточки', 'image'),
@@ -108,5 +109,8 @@ export const serviceFields = [
   label('price', 'Цена или пометка о стоимости'),
   label('duration', 'Продолжительность'),
 ];
+
+export const maxServices = 2000;
+export const directionSlugs = ['apparatnaya', 'inektsionnaya', 'esteticheskaya'];
 
 export const navFields = [label('title', 'Название ссылки'), label('href', 'Адрес ссылки', 'link')];

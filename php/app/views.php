@@ -233,6 +233,47 @@ function serviceMeta(?array $service): string
     return $meta ? '<dl class="service-meta">' . $meta . '</dl>' : '';
 }
 
+function priceList(array $services, array $directions): string
+{
+    $groups = [];
+    foreach ($services as $item) {
+        $category = $item['category'] ?? '';
+        if ($category === '' && in_array($item['slug'], $directions, true)) {
+            continue;
+        }
+        $groups[$category ?: 'Другие услуги'][] = $item;
+    }
+    if (!$groups) {
+        return '';
+    }
+    $categories = array_keys($groups);
+    ob_start(); ?>
+<div class="price-list" data-price-list>
+  <div class="price-tools" hidden>
+    <label>Поиск по услугам<input type="search" data-price-search placeholder="Название услуги или категории"></label>
+    <label>Категория<select data-price-category aria-label="Категория"><option value="">Все категории</option>
+      <?php foreach ($categories as $i => $category): ?><option value="<?= $i ?>"><?= escape((string)$category) ?></option><?php endforeach; ?>
+    </select></label>
+  </div>
+  <?php foreach ($categories as $i => $category): ?>
+    <?php $items = $groups[$category]; ?>
+    <details class="price-group" data-price-group="<?= $i ?>"<?= $i === 0 ? ' open' : '' ?>>
+      <summary><span class="price-category"><?= escape((string)$category) ?></span><span class="price-count" data-price-count><?= count($items) ?></span><span class="price-toggle" aria-hidden="true"></span></summary>
+      <ul>
+        <?php foreach ($items as $item): ?>
+          <li><a href="/services/<?= escape($item['slug']) ?>">
+            <span class="price-service"><strong><?= escape($item['title']) ?></strong><?php if ($item['duration']): ?><small><?= escape($item['duration']) ?></small><?php endif; ?></span>
+            <span class="price-amount"><?= escape($item['price'] ?: 'По запросу') ?><?= arrow() ?></span>
+          </a></li>
+        <?php endforeach; ?>
+      </ul>
+    </details>
+  <?php endforeach; ?>
+  <p class="price-empty" role="status" hidden>По вашему запросу ничего не найдено.</p>
+</div>
+<?php return ob_get_clean();
+}
+
 function renderBlock(array $content, array $block, string $tag, ?string $nextId, ?array $service): string
 {
     $type = $block['type'];
@@ -246,11 +287,15 @@ function renderBlock(array $content, array $block, string $tag, ?string $nextId,
     $button = action($content, $block['button'] ?? '', $block['href'] ?? '', $type === 'catalog' ? 'text-link' : 'button button--outline');
     ob_start();
     if ($type === 'catalog'):
-        $services = array_filter($content['services'], 'visible'); ?>
+        $services = array_filter($content['services'], 'visible');
+        $directionSlugs = bundledContent()['schema']['directionSlugs'];
+        $directions = array_filter($services, fn($item) => empty($item['sourceId'])
+            && (empty($item['category']) || in_array($item['slug'], $directionSlugs, true)));
+        $list = ($content['currentPage']['slug'] ?? null) === '' ? '' : priceList($services, $directionSlugs); ?>
 <section class="section catalog" id="<?= $id ?>">
   <div class="wrap">
     <div class="section-heading"><div><?= $kicker . $title ?><div class="section-copy"><?= $copy ?></div></div><?= $button ?></div>
-    <?php if ($services): ?><div class="service-grid"><?= implode('', array_map('serviceCard', $services)) ?></div><?php endif; ?>
+    <?php if ($list): ?><?= $list ?><?php elseif ($directions): ?><div class="service-grid"><?= implode('', array_map('serviceCard', $directions)) ?></div><?php endif; ?>
   </div>
 </section>
 <?php elseif ($type === 'feature'):
@@ -279,7 +324,7 @@ function renderBlock(array $content, array $block, string $tag, ?string $nextId,
     return ob_get_clean();
 }
 
-function documentPage(string $title, string $body, string $description = '', string $robots = '', string $script = '/site.js', string $style = '/site.css?v=4'): string
+function documentPage(string $title, string $body, string $description = '', string $robots = '', string $script = '/site.js?v=2', string $style = '/site.css?v=5'): string
 {
     ob_start(); ?>
 <!doctype html>
@@ -305,6 +350,13 @@ function renderPage(array $content, array $page, string $path, ?array $service =
 {
     $content['currentPage'] = $page;
     $blocks = array_values(array_filter($page['blocks'], 'visible'));
+    if ($service !== null && !$page['blocks']) {
+        $blocks = [[
+            'id' => 'service-details', 'type' => 'intro', 'title' => $page['title'],
+            'eyebrow' => $page['category'] ?? '', 'text' => $page['description'],
+            'button' => 'Записаться', 'href' => '#booking',
+        ]];
+    }
     $first = null;
     foreach ($blocks as $index => $block) {
         if (!empty($block['title']) || ($block['type'] === 'hero' && !empty($block['accent']))) {

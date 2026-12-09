@@ -103,3 +103,37 @@ if (dialog) {
     }
   });
 }
+
+for (const list of document.querySelectorAll('[data-price-list]')) {
+  const search = list.querySelector('[data-price-search]');
+  const category = list.querySelector('[data-price-category]');
+  const empty = list.querySelector('.price-empty');
+  const normalize = value => value.toLocaleLowerCase('ru').replace(/ё/g, 'е').trim();
+  const groups = [...list.querySelectorAll('[data-price-group]')].map(group => ({
+    group,
+    count: group.querySelector('[data-price-count]'),
+    category: normalize(group.querySelector('.price-category').textContent),
+    items: [...group.querySelectorAll('li')].map(row => [row, normalize(row.querySelector('strong').textContent)]),
+  }));
+  list.querySelector('.price-tools').hidden = false;
+
+  function filter() {
+    const terms = normalize(search.value).split(/\s+/).filter(Boolean);
+    let matches = 0;
+    for (const { group, count, category: name, items } of groups) {
+      const chosen = !category.value || category.value === group.dataset.priceGroup;
+      let total = 0;
+      for (const [row, title] of items) {
+        row.hidden = !chosen || !terms.every(term => `${name} ${title}`.includes(term));
+        if (!row.hidden) total++;
+      }
+      group.hidden = total === 0;
+      group.open = total > 0 && (terms.length > 0 || Boolean(category.value) || group === groups[0].group);
+      count.textContent = total;
+      matches += total;
+    }
+    empty.hidden = matches > 0;
+  }
+  search.addEventListener('input', filter);
+  category.addEventListener('change', filter);
+}

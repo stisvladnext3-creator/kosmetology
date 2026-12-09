@@ -1,4 +1,4 @@
-import { brandingDefaults, defaultFloatingButton } from '../public/editor-schema.js';
+import { brandingDefaults, defaultFloatingButton, directionSlugs } from '../public/editor-schema.js';
 import { href, resolveHref } from './content.js';
 
 const e = (value = '') => String(value).replace(/[&<>"']/g, (char) => ({
@@ -191,6 +191,31 @@ function serviceMeta(service) {
   return data ? `<dl class="service-meta">${data}</dl>` : '';
 }
 
+function priceList(services) {
+  const groups = Map.groupBy(
+    services.filter(item => item.category || !directionSlugs.includes(item.slug)),
+    item => item.category || 'Другие услуги',
+  );
+  const entries = [...groups];
+  if (!entries.length) return '';
+  return `<div class="price-list" data-price-list>
+    <div class="price-tools" hidden>
+      <label>Поиск по услугам<input type="search" data-price-search placeholder="Название услуги или категории"></label>
+      <label>Категория<select data-price-category aria-label="Категория"><option value="">Все категории</option>
+        ${entries.map(([category], index) => `<option value="${index}">${e(category)}</option>`).join('')}
+      </select></label>
+    </div>
+    ${entries.map(([category, items], index) => `<details class="price-group" data-price-group="${index}"${index === 0 ? ' open' : ''}>
+      <summary><span class="price-category">${e(category)}</span><span class="price-count" data-price-count>${items.length}</span><span class="price-toggle" aria-hidden="true"></span></summary>
+      <ul>${items.map(item => `<li><a href="/services/${e(item.slug)}">
+        <span class="price-service"><strong>${e(item.title)}</strong>${item.duration ? `<small>${e(item.duration)}</small>` : ''}</span>
+        <span class="price-amount">${e(item.price || 'По запросу')}${arrow()}</span>
+      </a></li>`).join('')}</ul>
+    </details>`).join('')}
+    <p class="price-empty" role="status" hidden>По вашему запросу ничего не найдено.</p>
+  </div>`;
+}
+
 function renderBlock(content, block, tag, nextId, service) {
   const id = e(block.id);
   if (block.type === 'hero') return hero(content, block, tag, nextId);
@@ -199,13 +224,15 @@ function renderBlock(content, block, tag, nextId, service) {
   const copy = paragraphs(block.text);
   if (block.type === 'catalog') {
     const services = content.services.filter((item) => item.visible);
+    const directions = services.filter(item => !item.sourceId && (!item.category || directionSlugs.includes(item.slug)));
+    const list = content.currentPage?.slug === '' ? '' : priceList(services);
     return `<section class="section catalog" id="${id}">
       <div class="wrap">
         <div class="section-heading">
           <div>${kicker}${title}<div class="section-copy">${copy}</div></div>
           ${action(content, block.button, block.href, 'text-link')}
         </div>
-        ${services.length ? `<div class="service-grid">${services.map(serviceCard).join('')}</div>` : ''}
+        ${list || (directions.length ? `<div class="service-grid">${directions.map(serviceCard).join('')}</div>` : '')}
       </div>
     </section>`;
   }
@@ -236,7 +263,7 @@ function renderBlock(content, block, tag, nextId, service) {
   </section>`;
 }
 
-function document(title, description, body, extraHead = '', script = '/site.js', style = '/site.css?v=4') {
+function document(title, description, body, extraHead = '', script = '/site.js?v=2', style = '/site.css?v=5') {
   return `<!doctype html>
 <html lang="ru">
 <head>
@@ -257,7 +284,9 @@ function document(title, description, body, extraHead = '', script = '/site.js',
 
 export function renderPage(content, page, { pathname = '', service, notFound = false } = {}) {
   content = { ...content, currentPage: page };
-  const visible = page.blocks.filter((block) => block.visible);
+  const visible = service && !page.blocks.length
+    ? [{ id: 'service-details', type: 'intro', title: page.title, eyebrow: page.category, text: page.description, button: 'Записаться', href: '#booking' }]
+    : page.blocks.filter((block) => block.visible);
   const firstTitled = visible.findIndex((block) => block.title || (block.type === 'hero' && block.accent));
   const title = page.slug === '' ? `${content.site.brand} — студия косметологии` : `${page.title} — ${content.site.brand}`;
   const floatingButton = page.slug === ''

@@ -1,4 +1,5 @@
-import { blockTypes, siteFields, footerFields, bookingFields, navFields, pageFields, serviceFields } from '../public/editor-schema.js';
+import { blockTypes, siteFields, footerFields, bookingFields, navFields, pageFields, serviceFields, maxServices } from '../public/editor-schema.js';
+import studioServices from './studio-services.json' with { type: 'json' };
 
 export class InputError extends Error {}
 
@@ -76,14 +77,18 @@ export function cleanContent(input) {
     return { ...page, visible: !page.slug || item.visible !== false, blocks: blocks(item.blocks) };
   }), 'slug', 'Адреса страниц должны быть уникальными.');
   if (!pages.some((page) => !page.slug)) invalid('Главная страница обязательна.');
-  const services = unique(list(input.services, 100, (item) => {
+  const services = unique(list(input.services, maxServices, (item) => {
     const service = fields(item, serviceFields);
     if (!service.title || !slugPattern.test(service.slug) || service.slug.length > 70) {
       invalid('Укажите название услуги и адрес из латинских букв, цифр и дефисов.');
     }
-    return { ...service, visible: item.visible !== false, blocks: blocks(item.blocks) };
+    const sourceId = item.sourceId ?? '';
+    if (typeof sourceId !== 'string' || (sourceId && !/^\d{1,32}$/.test(sourceId))) invalid('Некорректный ID услуги.');
+    return { ...service, sourceId, visible: item.visible !== false, blocks: blocks(item.blocks) };
   }), 'slug', 'Адреса услуг должны быть уникальными.');
+  unique(services.filter((service) => service.sourceId), 'sourceId', 'ID услуг должны быть уникальными.');
   return {
+    serviceCatalogVersion: input.serviceCatalogVersion === 1 ? 1 : 0,
     site: {
       ...siteData,
       nav: links(site.nav),
@@ -93,6 +98,14 @@ export function cleanContent(input) {
     pages,
     services,
   };
+}
+
+export function withStudioServices(content) {
+  if (content.serviceCatalogVersion === 1) return content;
+  const slugs = new Set(content.services.map(service => service.slug));
+  const ids = new Set(content.services.map(service => service.sourceId));
+  const services = studioServices.filter(service => !slugs.has(service.slug) && !ids.has(service.sourceId));
+  return { ...content, serviceCatalogVersion: 1, services: [...content.services, ...services] };
 }
 
 export function bookingHref(content) {

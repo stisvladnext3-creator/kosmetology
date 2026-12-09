@@ -162,6 +162,9 @@ function adminRequest(StudioDatabase $db, array $config, string $path): never
         $type = $match[1] === 'js' ? 'text/javascript' : 'text/css';
         sendMedia(__DIR__ . '/admin/admin.' . $match[1], $type . '; charset=utf-8');
     }
+    if (isRead() && in_array($route, ['/assets/service-import.js', '/assets/vendor/xlsx.mjs'], true)) {
+        sendMedia(__DIR__ . '/admin/' . substr($route, strlen('/assets/')), 'text/javascript; charset=utf-8');
+    }
     if (!str_starts_with($route, '/api/')) {
         sendHtml(infoPage('Страница не найдена'), 404);
     }

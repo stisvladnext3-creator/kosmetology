@@ -166,3 +166,14 @@ textarea { resize: vertical; }
   .block-item summary { gap: .45rem; padding-inline: .55rem; }
   .block-state { text-align: right; }
 }
+
+.service-picker { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr) auto; align-items: end; gap: .75rem; }
+.service-picker label { display: grid; gap: .25rem; min-width: 0; font-size: .79rem; font-weight: 700; }
+.service-picker select { min-width: 0; }
+.service-import-preview { display: grid; gap: .65rem; padding: .8rem 1rem; border: 1px solid var(--line); border-radius: 6px; background: #fcf8f9; }
+.service-import-preview p, .service-import-preview ul { margin: 0; }
+.service-import-preview ul { padding-inline-start: 1.25rem; font-size: .82rem; }
+.service-import-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+@media (max-width: 700px) {
+  .service-picker { grid-template-columns: minmax(0, 1fr); }
+}

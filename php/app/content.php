@@ -124,15 +124,21 @@ function cleanContent(mixed $input): array
     if (!in_array('', array_column($pages, 'slug'), true)) {
         throw new RequestError('Главная страница обязательна.');
     }
-    $services = cleanList($input['services'] ?? null, 100, function ($item) use ($schema) {
+    $services = cleanList($input['services'] ?? null, $schema['maxServices'], function ($item) use ($schema) {
         $service = cleanFields($item, $schema['serviceFields']);
         if ($service['title'] === '' || !validSlug($service['slug']) || strlen($service['slug']) > 70) {
             throw new RequestError('Укажите название услуги и адрес из латинских букв, цифр и дефисов.');
         }
-        return $service + ['visible' => visible($item), 'blocks' => cleanBlocks($item['blocks'] ?? null, $schema['blockTypes'])];
+        $sourceId = $item['sourceId'] ?? '';
+        if (!is_string($sourceId) || ($sourceId !== '' && !preg_match('/^\d{1,32}$/D', $sourceId))) {
+            throw new RequestError('Некорректный ID услуги.');
+        }
+        return $service + ['sourceId' => $sourceId, 'visible' => visible($item), 'blocks' => cleanBlocks($item['blocks'] ?? null, $schema['blockTypes'])];
     });
+    uniqueItems(array_filter($services, fn($item) => $item['sourceId'] !== ''), 'sourceId', 'ID услуг должны быть уникальными.');
     $footer = $site['footer'] ?? null;
     return [
+        'serviceCatalogVersion' => ($input['serviceCatalogVersion'] ?? 0) === 1 ? 1 : 0,
         'site' => $siteData + [
             'nav' => cleanLinks($site['nav'] ?? null, $schema['navFields']),
             'footer' => cleanFields($footer, $schema['footerFields']) + [
@@ -144,6 +150,22 @@ function cleanContent(mixed $input): array
         'pages' => $pages,
         'services' => uniqueItems($services, 'slug', 'Адреса услуг должны быть уникальными.'),
     ];
+}
+
+function withStudioServices(array $content): array
+{
+    if (($content['serviceCatalogVersion'] ?? 0) === 1) {
+        return $content;
+    }
+    $slugs = array_fill_keys(array_column($content['services'], 'slug'), true);
+    $ids = array_fill_keys(array_column($content['services'], 'sourceId'), true);
+    foreach (bundledContent()['seed']['services'] as $service) {
+        if ($service['sourceId'] !== '' && !isset($slugs[$service['slug']]) && !isset($ids[$service['sourceId']])) {
+            $content['services'][] = $service;
+        }
+    }
+    $content['serviceCatalogVersion'] = 1;
+    return $content;
 }
 
 function findItem(array $items, string $slug): ?array

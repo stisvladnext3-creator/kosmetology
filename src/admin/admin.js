@@ -1,7 +1,8 @@
 import {
   blockTypes, brandingDefaults, identityFields, contactFields, footerFields, onlineBookingFields, feedbackFields,
-  pageFields, serviceFields, navFields,
-} from '/editor-schema.js?v=3';
+  pageFields, serviceFields, navFields, maxServices,
+} from '/editor-schema.js?v=4';
+import { newServices, readServiceFile } from './service-import.js';
 
 const root = document.querySelector('#admin');
 const apiPath = root.dataset.apiPath;
@@ -24,6 +25,8 @@ let index = 0;
 let dirty = false;
 let uploads = 0;
 let saving = false;
+let serviceQuery = '';
+let pendingImport = null;
 let bookings = [];
 let moreBookings = null;
 let bookingsReady = false;
@@ -98,6 +101,8 @@ async function initialize() {
   index = 0;
   dirty = false;
   bookingsReady = false;
+  serviceQuery = '';
+  pendingImport = null;
   opened.clear();
   render();
 }
@@ -187,6 +192,31 @@ function blockEditor(owner) {
   </section>`;
 }
 
+function serviceOptions() {
+  const query = serviceQuery.trim().toLocaleLowerCase('ru').replace(/ё/g, 'е');
+  return content.services.map((item, i) => {
+    const text = item.category ? `${item.category} / ${item.title}` : item.title;
+    if (i !== index && !text.toLocaleLowerCase('ru').replace(/ё/g, 'е').includes(query)) return '';
+    return `<option value="${i}"${i === index ? ' selected' : ''}>${escape(text)}</option>`;
+  }).join('');
+}
+
+function importServicesPanel() {
+  const proposal = pendingImport ? newServices(pendingImport.services, content.services) : [];
+  return `<section class="admin-panel">
+    <div class="panel-heading"><div><h2>Импорт услуг из файла</h2><p>XLS, XLSX или CSV со столбцами «Категория» и «Название».</p></div></div>
+    <label class="upload-field"><span>Выбрать файл с услугами</span><input type="file" data-import-services accept=".xls,.xlsx,.csv"></label>
+    ${pendingImport ? `<div class="service-import-preview">
+      <p><strong>Новых услуг — ${proposal.length}</strong>. Уже в каталоге — ${pendingImport.services.length - proposal.length}. Объединено строк с повторами — ${pendingImport.duplicates}.</p>
+      ${proposal.length ? `<ul>${proposal.slice(0, 5).map(item => `<li>${escape(item.category)} · ${escape(item.title)} · ${escape(item.price)}</li>`).join('')}</ul>` : ''}
+      <div class="service-import-actions">
+        ${proposal.length ? `<button class="admin-primary" type="button" data-action="apply-service-import">Добавить в черновик</button>` : ''}
+        <button class="admin-secondary" type="button" data-action="cancel-service-import">Закрыть предпросмотр</button>
+      </div>
+    </div>` : ''}
+  </section>`;
+}
+
 function entries() {
   const list = content[view];
   const current = list[index];
@@ -197,10 +227,15 @@ function entries() {
   if (!current) return `<section class="admin-panel"><p>Здесь пока нет записей.</p>${add}</section>`;
   const publicLink = isPage ? `/${current.slug}` : `/services/${current.slug}`;
   const isHome = isPage && index === 0;
-  return `<div class="entry-tabs" aria-label="${tabs[view]}">
+  const navigation = isPage ? `<div class="entry-tabs" aria-label="${tabs[view]}">
       ${list.map((item, i) => `<button type="button" data-action="entry" data-index="${i}" aria-pressed="${i === index}">${escape(item.title || 'Без названия')}</button>`).join('')}
       ${add}
-    </div>
+    </div>` : `<div class="admin-panel service-picker">
+      <label>Поиск в списке<input type="search" data-service-query value="${escape(serviceQuery)}"></label>
+      <label>Услуга<select data-service-picker>${serviceOptions()}</select></label>
+      ${add}
+    </div>`;
+  return `${navigation}
     <section class="admin-panel">
       <div class="panel-heading">
         <div><h2>${escape(current.title || 'Без названия')}</h2><p><a href="${escape(publicLink)}" target="_blank" rel="noopener">${escape(publicLink)} ↗</a></p></div>
@@ -292,7 +327,8 @@ function passwordPanel() {
 }
 
 function main() {
-  if (view === 'pages' || view === 'services') return entries();
+  if (view === 'pages') return entries();
+  if (view === 'services') return importServicesPanel() + entries();
   if (view === 'nav') return linksEditor('site.nav', 'Основное меню', 'Порядок здесь совпадает с порядком ссылок на сайте.');
   if (view === 'footer') return settings('Футер сайта', footerFields, 'site.footer', switchField('Показывать футер', 'site.footer.visible', content.site.footer.visible))
     + linksEditor('site.footer.links', 'Ссылки в футере', 'Общие контакты и логотип берутся из настроек студии.');
@@ -361,6 +397,11 @@ async function loadBookings(before) {
 }
 
 root.addEventListener('input', (event) => {
+  if (event.target.matches('[data-service-query]')) {
+    serviceQuery = event.target.value;
+    root.querySelector('[data-service-picker]').innerHTML = serviceOptions();
+    return;
+  }
   const input = event.target.closest('[data-field]');
   if (!input || saving) return;
   const value = input.type === 'checkbox' ? input.checked : input.value;
@@ -385,6 +426,40 @@ root.addEventListener('toggle', (event) => {
 
 root.addEventListener('change', async (event) => {
   const input = event.target;
+  if (input.matches('[data-service-picker]')) {
+    if (uploads || saving) {
+      input.value = String(index);
+      return;
+    }
+    index = Number(input.value);
+    render();
+    return;
+  }
+  if (input.matches('[data-import-services]')) {
+    const file = input.files?.[0];
+    if (!file || uploads || saving) return;
+    if (!/\.(xls|xlsx|csv)$/i.test(file.name) || file.size > 5 * 1024 * 1024) {
+      input.value = '';
+      notice('Выберите файл XLS, XLSX или CSV размером до 5 МБ.', true);
+      return;
+    }
+    input.disabled = true;
+    uploads++;
+    updateToolbar();
+    notice('Читаем таблицу…');
+    let error = '';
+    try {
+      pendingImport = await readServiceFile(await file.arrayBuffer(), file.name);
+    } catch (failure) {
+      pendingImport = null;
+      error = failure.message;
+    } finally {
+      uploads--;
+      render();
+      if (error) notice(error, true);
+    }
+    return;
+  }
   const path = input.dataset.upload;
   const file = input.files?.[0];
   if (!path || !file) return;
@@ -447,6 +522,24 @@ root.addEventListener('click', async (event) => {
   }
   try {
     if (action === 'save') return await save();
+    if (action === 'cancel-service-import') {
+      pendingImport = null;
+      return render();
+    }
+    if (action === 'apply-service-import' && pendingImport) {
+      const additions = newServices(pendingImport.services, content.services);
+      if (content.services.length + additions.length > maxServices) {
+        return notice(`Каталог вмещает до ${maxServices} услуг.`, true);
+      }
+      pendingImport = null;
+      if (!additions.length) return render();
+      index = content.services.length;
+      content.services.push(...additions);
+      serviceQuery = '';
+      structureChanged();
+      notice(`Добавлено в черновик: ${additions.length}. Нажмите «Сохранить изменения» для публикации.`);
+      return;
+    }
     if (action === 'logout') {
       if (dirty && !confirm('Выйти без сохранения изменений?')) return;
       await api('logout', { method: 'POST' });

@@ -5,7 +5,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
 import { promisify } from 'node:util';
-import { bookingHref, cleanContent, InputError } from './content.js';
+import { bookingHref, cleanContent, InputError, withStudioServices } from './content.js';
 import { initialContent } from './initial-content.js';
 import { adminPage, bookingResult, renderPage } from './views.js';
 
@@ -124,7 +124,7 @@ function authenticated(req, res, next) {
 
 function loadContent() {
   const { data, revision } = sql('SELECT data, revision FROM content WHERE id = 1').get();
-  return { content: JSON.parse(data), revision };
+  return { content: withStudioServices(JSON.parse(data)), revision };
 }
 
 const imageTypes = {
